@@ -1,0 +1,679 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Soundboard</title>
+<style>
+:root{--bg:#150d1a;--panel:#20142a;--p2:#3a2447;--ac:#a64ac9;--mut:#9a86a8;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:16px Nunito,"Segoe UI",system-ui,sans-serif;background:var(--bg) center/cover fixed no-repeat;color:#fff;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;background:rgba(21,11,29,.8);pointer-events:none}
+button,input,textarea{font:inherit;color:inherit}
+.w{position:relative;max-width:1760px;margin:0 auto;padding:24px 24px 170px}
+.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.head h1{flex:1;font-weight:400;font-size:36px;margin:0}
+.btn{border:0;border-radius:999px;background:var(--ac);color:#fff;font-weight:700;padding:10px 20px;cursor:pointer;white-space:nowrap}
+.btn:hover{filter:brightness(1.15)}.btn:disabled{opacity:.4;cursor:default;filter:none}
+.btn.gray{background:#4a4252}.btn.gray[aria-pressed=true]{background:var(--ac)}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.st{margin:4px 0 20px;min-height:18px;color:var(--mut);font-size:13px}
+.cols{display:grid;grid-template-columns:270px minmax(0,1fr) 600px;gap:24px;align-items:start}
+.side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:2px}
+#sl{display:flex;flex-direction:column;gap:10px}
+.scn{position:relative;flex-shrink:0;min-height:96px;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#3a2447,#6d2f8a) center/cover no-repeat;cursor:pointer;border:2px solid transparent;display:flex;flex-direction:column;justify-content:flex-end;padding:8px}
+.scn::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,rgba(10,5,14,.8));pointer-events:none}
+.scn.on{border-color:#fff}.scn.over,.sbc.over{box-shadow:0 0 0 3px var(--ac)}.dragging{opacity:.4}
+.scn>*{position:relative}
+.row{position:absolute!important;top:6px;left:6px;right:6px;display:flex;gap:6px}
+.row .scx{margin-left:auto}
+.ib{height:28px;min-width:28px;padding:0 9px;border:0;border-radius:14px;background:rgba(0,0,0,.6);cursor:pointer;font-size:13px;display:inline-grid;place-items:center}
+.ib:hover{background:var(--ac)}.scg,.sbh{cursor:grab}
+.scnn{width:100%;background:transparent;border:0;border-bottom:1px solid transparent;font-weight:700;font-size:16px;padding:2px 0}
+.scnn:focus{outline:0;border-color:#fff}
+.scnc{font-size:12px;color:#ddd}
+.mh{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}.mh h2{margin:0;font-size:24px;font-weight:700}.mh span{color:var(--mut);font-size:14px}.mh .btn{margin-left:auto;padding:7px 16px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+.empty{color:var(--mut);grid-column:1/-1}
+.sbc{background:var(--panel);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:8px;border:2px solid transparent}
+.sbc.cur{border-color:var(--ac)}
+.sbimg{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#3a2447,#6d2f8a);display:grid;place-items:center}
+.sbimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.note{font-size:56px;opacity:.35}
+.sbplay{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border:0;border-radius:50%;background:rgba(166,74,201,.92);cursor:pointer;font-size:22px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.sbplay::before{content:"▶";margin-left:3px}.playing .sbplay::before{content:"❚❚";margin:0;font-size:18px}
+.sbplay:hover{filter:brightness(1.2)}
+.sbimg .ed{position:absolute;inset:6px 6px auto;display:flex;gap:6px}.sbx{margin-left:auto}
+.sbcam{position:absolute;left:6px;bottom:6px;font-size:12px}
+.dur{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.65);border-radius:8px;font-size:12px;padding:2px 7px}
+.prb{font-size:12px;color:var(--mut);padding:0 2px}.sbpr{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbt,.sbd{width:100%;background:var(--p2);border:0;border-radius:10px;padding:8px 10px}
+.sbt{font-weight:700;height:40px}.sbd{resize:none;font-size:14px;line-height:1.4;overflow:hidden;min-height:48px}
+.sbt::placeholder,.sbd::placeholder{color:var(--mut)}
+.sfxh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:34px 0 12px}.sfxh h2{margin:0;font-size:24px;font-weight:700}.sfxh .sp{flex:1}.sfxh .btn{padding:7px 16px;font-size:14px}
+.sfxh label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}#sfxv{width:100px}
+.sfxg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+.sfx.playing{border-color:var(--ac)}
+.sfx .sbimg{cursor:pointer}
+.sfx .emo{font-size:76px;line-height:1;opacity:1;user-select:none}
+.sfx .sbplay{left:auto;top:auto;right:8px;bottom:8px;margin:0;width:46px;height:46px;font-size:16px}
+.sfx.playing .sbplay::before{content:"▶";margin-left:3px;font-size:inherit}
+.sfx .dur{right:62px}.sfx .sfxx{margin-left:auto}
+.sbimg .sbcam.ed,.sbimg .sbemo.ed{inset:auto auto 6px 6px;display:inline-grid;font-size:12px}
+.sfxt{width:100%;height:40px;background:var(--p2);border:0;border-radius:10px;padding:0 10px;font-weight:700}.sfxt::placeholder{color:var(--mut)}
+.sfxdesc{width:100%;background:var(--p2);border:0;border-radius:10px;padding:8px 10px;resize:none;font-size:14px;line-height:1.4;overflow:hidden;min-height:48px}.sfxdesc::placeholder{color:var(--mut)}
+#em,#lk{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(10,5,14,.78)}#em.on,#lk.on{display:flex}
+.lkl{display:grid;gap:6px;margin:0 0 14px}.lkl label{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:#2b1a35;cursor:pointer}.lkl input{width:18px;height:18px;flex:none}.lkl .lke{font-size:20px}.lkn{margin:0 0 12px;font-size:14px;opacity:.85}.sbln{font-size:12px}
+
+.mxh{display:flex;align-items:center;gap:10px;margin-bottom:6px}.mxh h2{margin:0;font-size:22px;font-weight:700}.mxh .sp{flex:1}
+
+.bxl{display:flex;align-items:center;gap:6px;font-size:13px}.bxl input{width:90px;accent-color:var(--ac);margin:0}#boostv{min-width:38px;color:var(--mut)}
+
+
+
+.emc{width:min(420px,100%);max-height:96vh;overflow-y:auto;background:#1c1223;border:1.5px solid #8f8498;border-radius:20px;padding:22px}
+.emc h2{font-weight:400;font-size:24px;margin:0 0 12px}
+.emg{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-bottom:14px}
+.emg button{border:0;border-radius:10px;background:none;font-size:26px;line-height:1;padding:6px 0;cursor:pointer}.emg button:hover{background:var(--p2)}
+.emi{display:flex;gap:8px;margin-bottom:12px}.emi input{flex:1;min-width:0;height:44px;border:0;border-radius:12px;background:var(--p2);padding:0 14px;font-size:18px}
+.emb{display:flex;gap:10px}.emb .btn{flex:1}
+#tr{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(10,5,14,.78)}#tr.on{display:flex}
+.trc{width:min(760px,100%);max-height:96vh;overflow-y:auto;background:#1c1223;border:1.5px solid #8f8498;border-radius:20px;padding:22px}
+.trc h2{font-weight:400;font-size:24px;margin:0 0 6px}.trc p{margin:0 0 14px;font-size:14px;color:var(--mut);line-height:1.5}
+#tr-c{display:block;width:100%;height:130px;border-radius:12px;background:#150d1a;touch-action:none;cursor:ew-resize}
+.trf{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin:14px 0 4px}.trf label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.trf input{width:110px;height:40px;border:0;border-radius:10px;background:var(--p2);padding:0 10px;font-size:16px}#tr-l{color:var(--mut);font-size:13px;margin-left:auto}
+.tre{min-height:18px;font-size:13px;color:#ffa3b8;margin:6px 0}
+.trb{display:flex;gap:10px;flex-wrap:wrap}.trb .btn{flex:1;min-width:90px}
+.lock .ed{display:none!important}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:none;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 20px;background:#1c1223;border-top:1px solid #4a2d5a}
+#bar.on{display:flex}
+#pp{width:46px;height:46px;border:0;border-radius:50%;background:var(--ac);cursor:pointer;font-size:16px}
+#bt{font-weight:700;min-width:100px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bar.xm #pich{display:none}
+#seek{flex:1 1 200px;min-width:120px}#vol{width:100px}
+input[type=range]{accent-color:var(--ac)}
+#tm{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+#bar label{font-size:14px;display:flex;gap:6px;align-items:center}
+#bar .b2{border:0;border-radius:999px;background:#4a4252;padding:8px 16px;cursor:pointer;font-weight:700}
+#bar .b2:hover{background:var(--ac)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:9;background:#2b1a35;border:1px solid #4a2d5a;border-radius:14px;padding:12px 18px;font-size:14px;max-width:92vw}
+.dropnow::after{content:"Drop songs to add them";position:fixed;inset:12px;z-index:8;display:grid;place-items:center;border:3px dashed var(--ac);border-radius:20px;background:rgba(21,11,29,.8);font-size:28px;pointer-events:none}
+.scr{position:sticky;top:16px;height:calc(100vh - 110px);display:flex;flex-direction:column;gap:10px;min-width:0}
+.scrh{display:flex;align-items:center;gap:8px}.scrh h2{margin:0;font-size:24px;font-weight:700}.scrh .sp{flex:1}
+#scrn{color:var(--mut);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.scr .ib{background:var(--p2)}.scr .ib:hover{background:var(--ac)}.scr .ib:disabled{opacity:.4;cursor:default;background:var(--p2)}
+#scrt{flex:1;min-height:0;width:100%;resize:none;background:var(--panel);border:0;border-radius:14px;padding:14px;font-size:var(--sf,16px);line-height:1.65}
+#scrt::placeholder{color:var(--mut)}
+.scr [hidden]{display:none!important}.scr .ib[aria-pressed=true]{background:var(--ac)}
+.scrh2{display:flex;gap:6px;flex-wrap:wrap}
+#spdf{flex:1;min-height:0;width:100%;border:0;border-radius:14px;background:#fff}
+@media(max-width:1439px){.cols{grid-template-columns:270px minmax(0,1fr)}.scr{grid-column:1/-1;position:static;height:auto}#scrt{flex:none;height:420px}#spdf{flex:none;height:560px}}
+@media(max-width:800px){.cols{grid-template-columns:1fr}.side{position:static;max-height:none}#sl{flex-direction:row;overflow-x:auto}.scn{min-width:200px}.w{padding:16px 14px 190px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.mh #blk{margin-left:0}
+#spp{position:fixed;right:20px;top:64px;z-index:30;width:min(320px,calc(100vw - 40px));display:none;background:#1c1223;border:1.5px solid #8f8498;border-radius:18px;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.6)}#spp.on{display:block}#spp h3{margin:0 0 10px;font-size:16px}#spp label{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:8px;margin:8px 0;font-size:13px;color:var(--mut)}#spp label.top{display:flex;gap:8px;color:#fff;font-size:14px}#spp input[type=range]{width:100%}#spv{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000 center/contain no-repeat;margin-bottom:6px}#spv i{position:absolute;inset:0}#spp .row2{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}#bgo{position:fixed;inset:0;z-index:-1;pointer-events:none;display:grid;place-items:center}#bgo img{max-width:70vw;max-height:70vh;opacity:0;border-radius:10px;box-shadow:0 8px 40px rgba(0,0,0,.6)}.sbov[aria-pressed=true],.sbsp[aria-pressed=true]{background:var(--ac)}#bgx{position:fixed;inset:0;z-index:-1;pointer-events:none}
+#xfp{position:fixed;left:50%;transform:translateX(-50%);bottom:100px;z-index:21;width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 120px);overflow:auto;display:none;background:#1c1223;border:1.5px solid #8f8498;border-radius:20px;padding:12px 16px;box-shadow:0 10px 40px rgba(0,0,0,.6)}#xfp.on{display:block}
+.xfs{display:grid;grid-template-columns:1fr 1fr;gap:12px}.xfs label{display:grid;gap:4px;font-size:14px;min-width:0}.xfs select{width:100%;font:inherit;color:#fff;background:var(--p2);border:0;border-radius:10px;padding:8px}
+#xfr{width:100%;height:36px;margin:12px 0 0;accent-color:var(--ac)}.xfv{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.xfc{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:14px}
+/* scenes in a row across the top */
+.cols{grid-template-columns:minmax(0,1fr) 600px}
+.side{grid-column:1/-1;position:static;max-height:none;overflow:visible;flex-direction:row;align-items:center;min-width:0}
+#sl{flex-direction:row;overflow-x:auto;min-width:0;padding:3px}.scn{width:220px;flex:none}.side>#ascn{flex:none}
+@media(max-width:1439px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){.side{flex-direction:column;align-items:stretch}.scn{min-width:0}}
+.brk{flex-basis:100%;height:0}.sbimg div.ed{flex-wrap:wrap}.sbimg div.ed .ib{white-space:nowrap}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1c1223"><link rel="apple-touch-icon" href="icon-192.png"></head><body>
+<div class="w">
+<div class="head"><h1>Soundboard</h1><span class="brk"></span><button class="btn gray" id="lockb" aria-pressed="false" title="Locks editing, dragging and deleting">Show mode: off</button><button class="btn gray" id="xfb" type="button" aria-pressed="false">Crossfader</button><label class="bxl" title="Boost the overall sound above 100%. Double-click to reset."><span>Boost</span><input type="range" id="boost" min="1" max="4" step="0.05" aria-label="Sound booster"><span id="boostv">100%</span></label><button class="btn gray" id="offb" type="button" title="Save every song, picture and PDF on this device so the soundboard works without internet">Save offline</button><button class="btn gray" id="exp" title="Write your songs, pictures and PDFs into the project folder (media/) and update soundboard.json so you can commit them to git. Hold Shift to pick a different folder.">Save to project folder</button><button class="btn" id="add">+ Add songs</button></div>
+<p class="st" id="st" role="status"></p>
+<div class="cols"><aside class="side" aria-label="Scenes"><div id="sl"></div><button class="btn" id="ascn">+ Add scene</button></aside>
+<div class="main"><div class="mh"><h2 id="sn"></h2><span id="sc"></span><button class="btn" id="show" type="button">Show on tab 2</button><button class="btn gray" id="spb" type="button" aria-pressed="false" style="margin-left:0" title="Yellow spotlight on the scene picture on tab 2 (S = on/off, C = center)">Spotlight</button><button class="btn gray" id="blk" type="button" aria-pressed="false" title="Fade the picture on tab 2 to black, and back again">Fade to black</button></div><div class="grid" id="grid"></div>
+<div class="sfxh"><h2>Sound effects</h2><span class="sp"></span><label>Volume <input type="range" id="sfxv" min="0" max="1" step="0.01" aria-label="Effects volume"></label><button class="btn gray" id="sfxs" type="button">Stop effects</button><button class="btn" id="sfxa" type="button">+ Add effects</button></div><div class="sfxg" id="sfxg"></div></div>
+<aside class="scr" aria-label="Script"><div class="scrh"><h2>Script</h2><span id="scrn"></span><span class="sp"></span><button class="ib" id="sfm" type="button" aria-label="Smaller text">A−</button><button class="ib" id="sfp" type="button" aria-label="Larger text">A+</button><button class="ib" id="sfi" type="button" title="Load a .txt or .md file into this scene’s script">Import</button></div><div class="scrh2"><button class="ib" id="vt" type="button">Text</button><button class="ib" id="vp" type="button">PDF</button><button class="ib" id="spg" type="button" title="Show this PDF in every scene that has no PDF of its own">Use in all scenes</button><button class="ib" id="spo" type="button" title="Open the PDF in its own tab">Open PDF</button><button class="ib ed" id="spx" type="button">Remove PDF</button><button class="ib" id="spa" type="button" title="Show a PDF script exactly as it is">Add PDF</button></div><iframe id="spdf" title="PDF script" hidden></iframe><textarea id="scrt" placeholder="Paste or type the script for this scene…" aria-label="Script for this scene"></textarea></aside></div>
+<input type="file" id="fp" accept="application/pdf,.pdf" hidden><input type="file" id="fs" accept=".txt,.md,text/plain" hidden><input type="file" id="fx" accept="audio/*,.mp3" multiple hidden><input type="file" id="fa" accept="audio/*,.mp3" multiple hidden><input type="file" id="fc" accept="image/*" hidden><input type="file" id="fb" accept="image/*" hidden>
+</div>
+<div id="em" role="dialog" aria-modal="true" aria-labelledby="em-h"><div class="emc"><h2 id="em-h">Choose an emoji</h2><div class="emg" id="em-g"></div><div class="emi"><input id="em-i" maxlength="16" placeholder="Or type or paste any emoji" aria-label="Type or paste an emoji"><button type="button" class="btn" id="em-u">Use</button></div><div class="emb"><button type="button" class="btn gray" id="em-n">No emoji</button><button type="button" class="btn gray" id="em-x">Cancel</button></div></div></div>
+<div id="bgx"></div><div id="bgo"><img alt=""></div>
+<div id="spp" role="dialog" aria-label="Spotlight controls"><h3>Spotlight</h3><div id="spv"><i></i></div>
+<label class="top"><input type="checkbox" id="spon"> Spotlight on</label>
+<p style="margin:2px 0 8px;font-size:12px;color:var(--mut)"><b>Hold Ctrl</b> and move the mouse anywhere on the page to move the spotlight. Without Ctrl it stays put. Add <b>Alt</b> (Ctrl+Alt) to move sideways only. Press <b>S</b> to turn the spotlight on or off and <b>C</b> to center it.</p>
+<label>Sensitivity<span style="display:flex;gap:8px;align-items:center"><input type="range" id="sps" min="0.2" max="4" step="0.1"><b id="spsv" style="color:#fff;min-width:34px">1.0×</b></span></label>
+<label>Left / right<input type="range" id="spx" min="0" max="100" step="1"></label>
+<label>Up / down<input type="range" id="spy" min="0" max="100" step="1"></label>
+<label>Size<input type="range" id="spr" min="5" max="60" step="1"></label>
+<label>Brightness<input type="range" id="spa" min="10" max="100" step="1"></label>
+<label>Dim around<input type="range" id="spd" min="0" max="90" step="1"></label>
+<div class="row2"><button class="b2 btn gray" id="spc" type="button">Center</button><button class="btn" id="spq" type="button">Done</button></div></div>
+
+<div id="xfp" role="region" aria-label="Crossfader"><div class="mxh"><h2>Crossfader</h2><span class="sp"></span><button type="button" class="ib" id="xfx" aria-label="Close crossfader">×</button></div>
+<div class="xfs"><label>Song 1 (left)<select id="xf1"></select></label><label>Song 2 (right)<select id="xf2"></select></label></div>
+<input type="range" id="xfr" min="0" max="100" value="0" aria-label="Crossfade from song 1 to song 2"><div class="xfv"><span id="xfv1"></span><span id="xfv2"></span></div>
+<div class="xfc"><button type="button" class="btn" id="xfgo">Play</button><button type="button" class="btn gray" id="xfst">Stop</button><label><input type="checkbox" id="xfa" checked> Go to song 2 when song 1 ends</label><label><input type="checkbox" id="xfl" checked> Loop</label><label><input type="checkbox" id="xfh"> Pause the silent song</label></div></div>
+<div id="lk" role="dialog" aria-modal="true" aria-labelledby="lk-h"><div class="emc"><h2 id="lk-h">Link sound effects</h2><p class="lkn" id="lk-n"></p><div class="lkl" id="lk-l"></div><div class="emb"><button type="button" class="btn" id="lk-x">Done</button></div></div></div>
+<div id="tr" role="dialog" aria-modal="true" aria-labelledby="tr-h"><div class="trc"><h2 id="tr-h">Trim</h2><p id="tr-n"></p><canvas id="tr-c" height="130" aria-label="Waveform. Drag the start and end handles."></canvas><div class="trf"><label>Start (seconds)<input type="number" id="tr-s" min="0" step="0.1"></label><label>End (seconds)<input type="number" id="tr-e" min="0" step="0.1"></label><span id="tr-l"></span></div><div class="tre" id="tr-m" role="alert"></div><div class="trb"><button type="button" class="btn gray" id="tr-p">Preview</button><button type="button" class="btn gray" id="tr-r">Reset</button><button type="button" class="btn gray" id="tr-x">Cancel</button><button type="button" class="btn" id="tr-ok">Save trim</button></div></div></div>
+<div id="bar" role="region" aria-label="Now playing"><button id="pp" aria-label="Play or pause"></button><div id="bt"></div><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span id="tm">0:00 / 0:00</span><label><input type="checkbox" id="loop"> Loop</label><label title="Fade the song in over its first 2 seconds"><input type="checkbox" id="afin"> Auto fade in</label><label title="Fade the song out over its last 2 seconds"><input type="checkbox" id="afade"> Auto fade out</label><label title="When a song fades out, the picture on tab 2 fades to black too. It comes back when the next song starts."><input type="checkbox" id="bkfo"> Black on fade out</label><input type="range" id="vol" min="0" max="1" step="0.01" aria-label="Volume"><button class="b2" id="fade">Fade out</button><button class="b2" id="pich" type="button" hidden title="Go back to the scene picture while the song keeps playing. Press again to bring the song picture back.">Scene picture</button><button class="b2" id="stop">Stop</button></div>
+<script>
+const $=s=>document.querySelector(s);
+const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3500)}
+const GRIP='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg>';
+let S={scenes:[],tracks:[],sfx:[],next:1},sel=0,lock=false,cur=0,pic=0,picOff=false;   /* pic = id of the playing song whose own picture replaces the scene picture */
+const scn=id=>S.scenes.find(s=>s.id===id),trk=id=>S.tracks.find(t=>t.id===id);
+const inScene=id=>S.tracks.filter(t=>t.scene===id);
+const eff=o=>(o.te>0?o.te:o.dur)-(o.ts||0),cut=o=>(o.ts>0||o.te>0)?'✂ ':'';
+const cnt=id=>{const n=inScene(id).length;return n+' song'+(n===1?'':'s')};
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+const mx={master:1,mm:false,mu:false,mf:false},itemGain=o=>o?1:0;
+function mvol(){const t=trk(cur);return mx.mm||mx.mu?0:mx.master*(+$('#vol').value)*(t?itemGain(t):1)}
+function fxVol(id){const x=(S.sfx||[]).find(v=>v.id===id);return mx.mm||mx.mf?0:mx.master*(+$('#sfxv').value)*itemGain(x)}
+
+/* ---- storage: everything lives in this browser (IndexedDB) ---- */
+const dbp=new Promise((ok,no)=>{const r=indexedDB.open('local_soundboard',1);r.onupgradeneeded=()=>['meta','files'].forEach(n=>r.result.createObjectStore(n));r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const tx=async(st,m,f)=>{const d=await dbp;return new Promise((ok,no)=>{const t=d.transaction(st,m),o=f(t.objectStore(st));t.oncomplete=()=>ok(o&&o.result);t.onerror=t.onabort=()=>no(t.error)})};
+const save=()=>tx('meta','readwrite',o=>o.put(S,'main')).catch(()=>toast('Could not save. The browser storage may be full.'));
+const putF=(k,b)=>tx('files','readwrite',o=>o.put(b,k));
+const rawF=k=>tx('files','readonly',o=>o.get(k));
+/* a file comes from this browser's storage first, then from the project's media/ folder (listed in soundboard.json) */
+const getF=async k=>{const b=await rawF(k);if(b)return b;const p=S.files&&S.files[k];if(!p)return b;try{const r=await fetch(encodeURI(p));return r.ok?await r.blob():undefined}catch(e){}};
+const delF=k=>{drop(k);if(S.files)delete S.files[k];if(S.sent)delete S.sent[k];return tx('files','readwrite',o=>o.delete(k)).catch(()=>{})};
+const urls=new Map();
+async function url(k){if(urls.has(k))return urls.get(k);const b=await rawF(k).catch(()=>null);if(b){const u=URL.createObjectURL(b);urls.set(k,u);return u}const p=S.files&&S.files[k];if(!p)return null;const u=encodeURI(p);urls.set(k,u);return u}
+function drop(k){const u=urls.get(k);if(u){URL.revokeObjectURL(u);urls.delete(k)}}
+function hyd(root){root.querySelectorAll('[data-k]').forEach(async el=>{const u=await url(el.dataset.k);if(!u||!el.isConnected)return;if(el.tagName==='IMG')el.src=u;else el.style.backgroundImage='url("'+u+'")'})}
+
+/* ---- drawing ---- */
+const grow=a=>{a.style.height='auto';a.style.height=a.scrollHeight+2+'px'};
+function lockUI(){document.body.classList.toggle('lock',lock);document.querySelectorAll('.scnn,.sbt,.sbd,.sfxt,.sfxdesc,#scrt').forEach(i=>i.readOnly=lock);$('#sfi').disabled=$('#spa').disabled=lock||!scn(sel);$('#add').disabled=$('#ascn').disabled=$('#sfxa').disabled=lock;$('#st').textContent=lock?'Show mode is on: editing, dragging and deleting are locked.':''}
+function drawScenes(){$('#sl').innerHTML=S.scenes.map(s=>`<div class="scn${s.id===sel?' on':''}" data-id="${s.id}"${s.bg?` data-k="b:${s.id}"`:''}><div class="row ed"><button class="ib scg" draggable="true" title="Drag to reorder" aria-label="Drag to move this scene">${GRIP}</button><button class="ib scp" title="Choose a background photo">Photo</button><button class="ib scx" aria-label="Delete this scene" title="Delete scene">×</button></div><input class="scnn" maxlength="60" placeholder="Scene name" value="${E(s.name)}" aria-label="Scene name"><span class="scnc">${cnt(s.id)}</span></div>`).join('');hyd($('#sl'));lockUI()}
+function drawSongs(){const s=scn(sel);$('#sn').textContent=s?(s.name||'Untitled scene'):'';$('#sc').textContent=s?cnt(sel):'';
+ const l=s?inScene(sel):[];
+ $('#grid').innerHTML=l.length?l.map(t=>`<div class="sbc" data-id="${t.id}"><div class="sbimg"><div class="note">♪</div>${t.c?`<img data-k="c:${t.id}" alt="" draggable="false">`:''}<button class="sbplay" aria-label="Play or pause"></button><div class="ed"><button class="ib sbh" draggable="true" title="Drag to move" aria-label="Drag to move this song">${GRIP}</button><button class="ib sbln" title="Link sound effects that play when this song starts">🔗${(t.fx||[]).filter(i=>(S.sfx||[]).some(x=>x.id===i)).length||''}</button><button class="ib sbpr" title="Pair with another song: playing either one loads both into the crossfader">⇄${t.pr&&trk(t.pr)?' '+E(trk(t.pr).title||'Untitled song'):' Pair'}</button><button class="ib sbov" aria-pressed="${t.ov?'true':'false'}" title="Show this song's picture on top of the scene picture instead of replacing it">▣ Overlay</button><button class="ib sbsp" aria-pressed="${t.sp?'true':'false'}" title="${t.sp?'This song has its own spotlight. Click to remove it.':'Save the current spotlight settings (position, size, brightness, dim) on this song. They are applied when the song plays.'}">💡 ${t.sp?'Spotlight ✓':'Save spotlight'}</button><button class="ib sbtr" title="Trim this song">✂ Trim</button><button class="ib sbx" aria-label="Delete this song" title="Delete">×</button></div><button class="ib sbcam ed">Change picture</button>${t.dur?`<span class="dur">${cut(t)}${fmt(eff(t))}</span>`:''}</div>${t.pr&&trk(t.pr)?`<div class="prb">⇄ Plays with ${E(trk(t.pr).title||'Untitled song')} in the crossfader</div>`:''}<input class="sbt" maxlength="80" placeholder="Untitled song" value="${E(t.title)}" aria-label="Song title"><textarea class="sbd" rows="2" maxlength="500" placeholder="Add a description (scene, cue, notes…)" aria-label="Description">${E(t.desc)}</textarea></div>`).join('')
+  :`<p class="empty">${!S.scenes.length?'No scenes yet. Press “+ Add scene” on the left to start.':'No songs in this scene yet. Press “+ Add songs” or drop MP3 files on this page.'}</p>`;
+ $('#grid').querySelectorAll('.sbd').forEach(grow);hyd($('#grid'));lockUI();syncPlay()}
+function setPic(){const t=trk(cur),n=t&&t.c&&!picOff?cur:0;if(n!==pic){pic=n;backdrop()}}
+function clearPic(){picOff=false;if(pic){pic=0;backdrop()}}   /* the song stopped or ended: back to the scene picture, and the next play shows the song picture again */
+function updPicBtn(){const t=trk(cur),b=$('#pich');if(!b)return;b.hidden=!(t&&t.c&&au.src&&cur);b.textContent=picOff?'Song picture':'Scene picture'}
+let bodyU='',bodySong=false,bdN=0,bdT=0;
+function bSet(u,sec){const b=document.body,box=$('#bgx');if(u===bodyU)return;const n=++bdT;bodyU=u;
+ if(!u){box.innerHTML='';b.style.backgroundImage='';return}
+ if(sec<=0||(!b.style.backgroundImage&&!box.firstChild)){box.innerHTML='';b.style.backgroundImage='url("'+u+'")';return}
+ /* each new picture is a fresh layer stacked on top of whatever is showing now, so a switch in the middle of a fade never snaps */
+ const im=new Image();im.src=u;(im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{if(n!==bdT)return;
+  const L=document.createElement('div');L.style.cssText='position:absolute;inset:0;background:center/cover no-repeat;opacity:0;background-image:url("'+u+'")';box.appendChild(L);void L.offsetWidth;L.style.transition='opacity '+sec+'s ease-in-out';L.style.opacity='1';
+  setTimeout(()=>{if(n!==bdT)return;b.style.backgroundImage='url("'+u+'")';while(box.firstChild&&box.firstChild!==L)box.removeChild(box.firstChild);box.innerHTML=''},sec*1000+60)})}
+async function backdrop(){const m=++bdN,s=scn(sel);let u='',song=false,ov='';
+ const pt=pic&&trk(pic);if(pt&&pt.c&&pt.scene===sel){const id=pic,v=await url('c:'+id);if(m!==bdN)return;if(v&&pic===id&&sel===pt.scene){if(pt.ov)ov=v;else{u=v;song=true}}}
+ if(!u&&s&&s.bg){const id=s.id,v=await url('b:'+id);if(m!==bdN)return;if(v&&sel===id)u=v}
+ bSet(u,song?xfSec(true):bodySong?xfSec(false):.8);bodySong=song;mOv(ov);drawDisp()}
+const render=()=>{drawScenes();drawSongs();backdrop();updShow();drawSfx();drawScript()};
+
+/* ---- scenes and songs ---- */
+function mkScene(){const s={id:S.next++,name:'Scene '+(S.scenes.length+1),bg:false};S.scenes.push(s);sel=s.id;store('sb_sel',String(sel));return s}
+function mv(arr,x,to){const f=arr.indexOf(x);arr.splice(f,1);const t=arr.indexOf(to);arr.splice(f<t?t+1:t,0,x)}
+const duration=f=>new Promise(ok=>{const a=new Audio(),u=URL.createObjectURL(f),end=v=>{URL.revokeObjectURL(u);ok(v)};a.preload='metadata';a.onloadedmetadata=()=>end(isFinite(a.duration)?Math.round(a.duration):0);a.onerror=()=>end(0);setTimeout(()=>end(0),4000);a.src=u});
+async function addFiles(list){if(lock)return;const fs=[...list].filter(f=>/^audio\//.test(f.type)||/\.(mp3|wav|ogg|m4a|flac|aac)$/i.test(f.name));if(!fs.length)return toast('Choose audio files (MP3, WAV, OGG, M4A).');
+ if(!scn(sel))mkScene();
+ let ok=0,bad=0;for(const f of fs){const id=S.next++,dur=await duration(f);try{await putF('a:'+id,f);S.tracks.push({id,scene:sel,title:f.name.replace(/\.[^.]+$/,'').slice(0,80),desc:'',dur,c:false});ok++}catch(e){bad++;console.error(e)}}
+ await save();render();toast(bad?bad+' song(s) could not be stored (browser storage full?). '+ok+' added.':ok+' song'+(ok===1?'':'s')+' added.')}
+async function shrink(f,max){if(!/^image\//.test(f.type))throw new Error('Choose an image file.');if(f.type==='image/gif')return f;
+ const u=URL.createObjectURL(f);try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('That image could not be read.'));i.src=u});
+  const k=Math.min(1,max/im.width,max/im.height),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  return await new Promise(r=>(f.type==='image/png'&&max<=800)?c.toBlob(r,'image/png'):c.toBlob(r,'image/jpeg',.85))}finally{URL.revokeObjectURL(u)}}
+async function setImg(kind,id,f){if(!f||lock)return;try{const o=kind==='b'?scn(id):trk(id),k=kind+':'+id;drop(k);await putF(k,await shrink(f,kind==='b'?1920:800));if(kind==='b')o.bg=true;else o.c=true;await save();render()}catch(e){toast(e.message||'Could not use that picture.')}}
+async function rmTrack(id){const t=trk(id);if(!t||lock||!confirm('Delete “'+(t.title||'Untitled song')+'”?'))return;if(cur===id)stopPlay(true);S.tracks=S.tracks.filter(x=>x!==t);await delF('a:'+id);await delF('c:'+id);await save();drawSongs();drawScenes()}
+async function rmScene(id){const s=scn(id);if(!s||lock)return;const l=inScene(id);if(!confirm('Delete the scene “'+(s.name||'Untitled scene')+'”'+(l.length?' and its '+l.length+' song'+(l.length===1?'':'s'):'')+'?'))return;
+ if(l.some(t=>t.id===cur))stopPlay(true);for(const t of l){await delF('a:'+t.id);await delF('c:'+t.id)}await delF('b:'+id);await delF('p:'+id);
+ S.tracks=S.tracks.filter(t=>t.scene!==id);S.scenes=S.scenes.filter(x=>x!==s);if(shown===id)shown=0;if(sel===id)sel=S.scenes.length?S.scenes[0].id:0;store('sb_sel',String(sel));await save();render()}
+const later=(()=>{let t;return f=>{clearTimeout(t);t=setTimeout(f,400)}})();
+
+/* ---- projector tab: shows the selected scene's photo (drag it to a second screen, click it for full screen) ---- */
+const DN='local_scene_display',SKEL='<!doctype html><meta charset="utf-8"><title>Scene</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif;color:#fff;cursor:none}#im{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;display:none}#nm{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:5vw;font-size:6vw;font-weight:700;background:linear-gradient(135deg,#1c1223,#6d2f8a)}</style><img id="im" alt=""><div id="nm"></div><script>document.addEventListener("click",function(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()})<\/script>';
+let dw=null,shown=0;   /* shown = the scene tab 2 is displaying; it only changes when you press the button */
+const dReady=()=>{try{return !!dw&&!dw.closed&&!!dw.document.getElementById('im')}catch(e){return false}};
+function dOpen(){if(dReady())return true;let w=null;try{w=window.open('',DN)}catch(e){}if(!w)return false;try{if(!w.document.getElementById('im')){w.document.open();w.document.write(SKEL);w.document.close()}}catch(e){return false}dw=w;applyBlack(0);applySpot();return true}
+/* overlay mode: the song's picture sits on top of the scene picture (fading in and out) instead of replacing it */
+function mOv(u){const i=$('#bgo img');i.style.transition='opacity '+xfSec(!!u)+'s ease-in-out';if(u){if(i.getAttribute('src')!==u)i.src=u;i.style.opacity='1'}else i.style.opacity='0'}
+function dOv(u){if(!dReady())return;const d=dw.document;let o=d.getElementById('ov');if(!o){if(!u)return;o=d.createElement('img');o.id='ov';o.alt='';o.style.cssText='position:fixed;left:15%;top:15%;width:70%;height:70%;object-fit:contain;opacity:0;pointer-events:none;z-index:3';d.body.appendChild(o)}
+ o.style.transition='opacity '+xfSec(!!u)+'s ease-in-out';if(u){if(o.getAttribute('src')!==u)o.src=u;void o.offsetWidth;o.style.opacity='1'}else o.style.opacity='0'}
+async function drawDisp(){if(!dReady())return;applySpot();const s=scn(shown),d=dw.document,im=d.getElementById('im'),nm=d.getElementById('nm');d.title=(s&&s.name)||'Scene';nm.textContent=(s&&s.name)||'';
+ const pt=pic&&trk(pic);let ovu='';if(pt&&pt.c&&pt.scene===shown){const id=pic,u=await url('c:'+id);if(u&&pic===id&&shown===pt.scene&&dReady()){if(pt.ov)ovu=u;else{dOv('');await dSet(im,nm,u,xfSec(true));dSong=true;return}}}
+ dOv(ovu);
+ if(s&&s.bg){const id=s.id,u=await url('b:'+id);if(!u||shown!==id||!dReady())return;const sec=dSong?xfSec(false):.8;dSong=false;await dSet(im,nm,u,sec)}else{im.removeAttribute('src');im.style.display='none';nm.style.display='grid'}}
+
+/* a new picture on tab 2 (a song's picture starting or ending, another scene) fades in over the old one; it takes 2 seconds when Auto fade in (start) or Auto fade out (end) is on, otherwise a quick 0.4 */
+let xfT=0,dSong=false;const wait=ms=>new Promise(r=>setTimeout(r,ms)),xfSec=start=>$(start?'#afin':'#afade').checked?2:.8;
+async function dSet(im,nm,u,sec){const d=dw.document,had=im.style.display==='block'&&im.getAttribute('src');
+ if(im.dataset.t===u)return;
+ if(!had||sec<=0){xfT++;d.querySelectorAll('.xl').forEach(e=>e.remove());im.src=u;im.dataset.t=u;im.style.display='block';nm.style.display='none';return}
+ const n=++xfT;im.dataset.t=u;
+ const x=d.createElement('img');x.className='xl';x.alt='';x.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none;z-index:2';x.src=u;im.after(x);try{await x.decode()}catch(e){}
+ if(n!==xfT||!dReady())return;void x.offsetWidth;x.style.transition='opacity '+sec+'s ease-in-out';x.style.opacity='1';
+ await wait(sec*1000+40);if(n!==xfT||!dReady())return;
+ im.src=u;try{await im.decode()}catch(e){}if(n!==xfT||!dReady())return;
+ d.querySelectorAll('.xl').forEach(e=>e.remove());nm.style.display='none'}
+/* fade to black: a black layer over the picture on tab 2 */
+let blk=false,blkAuto=false;
+function applyBlack(sec){if(!dReady())return;const d=dw.document;let k=d.getElementById('bk');if(!k){k=d.createElement('div');k.id='bk';k.style.cssText='position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9';d.body.appendChild(k)}k.style.transition='opacity '+sec+'s linear';k.style.opacity=blk?'1':'0'}
+
+/* spotlight: a soft yellow circle over the scene picture on tab 2, with a small preview and controls */
+let sp=(()=>{let o={on:false,x:50,y:50,r:22,a:60,d:35,s:1};try{o=Object.assign(o,JSON.parse(store('sb_spot')||'{}'))}catch(e){}o.x=50;o.y=50;return o})();   /* the spotlight always starts in the middle */
+function spBg(){const R=sp.r,a=sp.a/100,d=sp.d/100;return 'radial-gradient(circle at '+sp.x+'% '+sp.y+'%,rgba(255,232,110,'+a+') 0,rgba(255,220,70,'+(a*.6)+') '+(R*.55)+'vw,rgba(255,205,40,0) '+R+'vw),radial-gradient(circle at '+sp.x+'% '+sp.y+'%,rgba(0,0,0,0) '+(R*.7)+'vw,rgba(0,0,0,'+d+') '+(R*1.8)+'vw)'}
+function applySpot(){const b=$('#spb');if(b)b.setAttribute('aria-pressed',sp.on);
+ const v=$('#spv i');if(v){v.style.background=spBg().replace(/vw/g,'cqw');v.style.transition='opacity .5s ease-in-out';v.style.opacity=sp.on?'1':'0';}
+ if(!dReady())return;const d=dw.document;let k=d.getElementById('sp');if(!k){k=d.createElement('div');k.id='sp';k.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .5s ease-in-out';d.body.appendChild(k);void k.offsetWidth}
+ k.style.backgroundImage=spBg();k.style.opacity=sp.on?'1':'0'}
+/* save the current spotlight on a song; it is applied when that song plays */
+async function tgSp(id){const t=trk(id);if(!t)return;if(t.sp){delete t.sp;toast('Spotlight removed from this song.')}else{t.sp={on:sp.on,x:sp.x,y:sp.y,r:sp.r,a:sp.a,d:sp.d};toast('Spotlight saved on this song.')}await save();drawSongs()}
+function spSong(t){if(!t||!t.sp)return;Object.assign(sp,t.sp);spForm();applySpot()}
+function spSave(){store('sb_spot',JSON.stringify(sp));applySpot()}
+function spForm(){$('#spon').checked=sp.on;$('#spx').value=sp.x;$('#spy').value=sp.y;$('#spr').value=sp.r;$('#spa').value=sp.a;$('#spd').value=sp.d;$('#sps').value=sp.s;$('#spsv').textContent=sp.s.toFixed(1)+'×'}
+function spPrev(){const v=$('#spv');v.style.backgroundImage=document.body.style.backgroundImage||'';v.style.containerType='inline-size'}
+$('#spb').onclick=()=>{const p=$('#spp');if(p.classList.toggle('on')){spForm();spPrev();applySpot()}};
+$('#spq').onclick=()=>$('#spp').classList.remove('on');
+$('#spon').onchange=()=>{sp.on=$('#spon').checked;spSave()};
+[['spx','x'],['spy','y'],['spr','r'],['spa','a'],['spd','d']].forEach(([i,k])=>$('#'+i).oninput=()=>{sp[k]=+$('#'+i).value;if(!sp.on){sp.on=true;$('#spon').checked=true}spSave()});
+$('#spc').onclick=()=>{sp.x=50;sp.y=50;spForm();spSave()};
+
+let spT=0,lx=null,ly=null;
+function spMove(dx,dy){sp.x=Math.max(0,Math.min(100,+(sp.x+dx*100).toFixed(1)));sp.y=Math.max(0,Math.min(100,+(sp.y+dy*100).toFixed(1)));if(!sp.on){sp.on=true;$('#spon').checked=true}$('#spx').value=sp.x;$('#spy').value=sp.y;applySpot();clearTimeout(spT);spT=setTimeout(()=>store('sb_spot',JSON.stringify(sp)),300)}
+/* the spotlight only moves while Ctrl is held; the sensitivity slider sets how far it moves for each bit of mouse movement */
+$('#spv').style.cursor='crosshair';
+document.addEventListener('mousemove',e=>{const px=e.clientX,py=e.clientY,dx=lx==null?0:px-lx,dy=ly==null?0:py-ly;lx=px;ly=py;
+ if(!e.ctrlKey||(!dx&&!dy))return;
+ const pv=e.target.closest&&e.target.closest('#spv'),over=!!pv&&$('#spp').classList.contains('on');
+  const r=over?pv.getBoundingClientRect():{width:innerWidth,height:innerHeight};
+ if(e.altKey&&!dx)return;   /* Ctrl+Alt: sideways only, no up or down */
+ spMove(dx/r.width*sp.s,e.altKey?0:dy/r.height*sp.s)});
+/* S toggles the spotlight on and off (ignored while typing in a box) */
+document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if((k!=='s'&&k!=='c')||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const t=e.target,tag=t&&t.tagName;if(tag==='TEXTAREA'||tag==='SELECT'||t.isContentEditable||(tag==='INPUT'&&!['checkbox','range','button'].includes(t.type)))return;e.preventDefault();if(k==='c'){sp.x=50;sp.y=50;spForm();spSave();toast('Spotlight centered');return}sp.on=!sp.on;$('#spon').checked=sp.on;spSave();toast(sp.on?'Spotlight on':'Spotlight off')});
+$('#sps').oninput=()=>{sp.s=+$('#sps').value;$('#spsv').textContent=sp.s.toFixed(1)+'×';store('sb_spot',JSON.stringify(sp))};
+applySpot();
+function setBlack(on,sec){blk=on;const b=$('#blk');b.setAttribute('aria-pressed',on);b.textContent=on?'Fade back in':'Fade to black';applyBlack(sec==null?2:sec)}
+$('#blk').onclick=()=>{blkAuto=false;setBlack(!blk,2)};
+function updShow(){const b=$('#show');if(!b)return;const on=dReady()&&shown===sel&&!!sel;b.disabled=!sel||on;b.textContent=on?'Showing on tab 2':'Show on tab 2';b.title=dReady()&&shown?'Tab 2 is showing: '+((scn(shown)||{}).name||'Untitled scene'):'Opens a second tab for a projector or screen'}
+$('#show').onclick=()=>{if(!sel)return;if(!dOpen())return toast('Your browser blocked the new tab. Allow pop-ups for this page, then press the button again.');shown=sel;drawDisp();updShow()};
+setInterval(updShow,1500);
+
+/* ---- sound effects: short sounds that play over the music; press one again to layer it, or stop them all ---- */
+const sfxPlay=new Map(),sv=$('#sfxv');sv.value=store('sb_sfxv')||.9;
+function sfxSync(){document.querySelectorAll('.sfx').forEach(c=>c.classList.toggle('playing',((sfxPlay.get(+c.dataset.id)||{}).size||0)>0))}
+function drawSfx(){const l=S.sfx||[];$('#sfxg').innerHTML=l.length?l.map(x=>`<div class="sbc sfx" data-id="${x.id}"><div class="sbimg"><div class="note${x.emoji?' emo':''}">${E(x.emoji||'♪')}</div><button class="sbplay sfxp" aria-label="Play effect"></button><div class="ed"><button class="ib sfxc" title="Trim this effect">✂ Trim</button><button class="ib sfxx" aria-label="Delete this effect" title="Delete">×</button></div><button class="ib sbemo ed" title="Choose an emoji">😀 Emoji</button>${x.dur?`<span class="dur">${cut(x)}${fmt(eff(x))}</span>`:''}</div><input class="sfxt" maxlength="60" placeholder="Untitled effect" value="${E(x.title)}" aria-label="Effect name"><textarea class="sfxdesc" rows="2" maxlength="500" placeholder="Add a description (cue, notes…)" aria-label="Description">${E(x.desc||'')}</textarea></div>`).join(''):'<p class="empty">No effects yet. Press “+ Add effects” to add short sounds that play over the music.</p>';document.querySelectorAll('.sfxdesc').forEach(grow);lockUI();sfxSync()}
+async function sfxFire(id){const u=await url('x:'+id);if(!u)return toast('That effect’s file is missing.');
+ const a=new Audio(u);a.volume=fxVol(id);boostApply();boostWire(a);let set=sfxPlay.get(id);if(!set)sfxPlay.set(id,set=new Set());set.add(a);
+ const x=S.sfx.find(v=>v.id===id);if(x&&x.ts>0)a.currentTime=x.ts;let iv=0;const end=()=>{clearInterval(iv);set.delete(a);sfxSync()};if(x&&x.te>0)iv=setInterval(()=>{if(a.currentTime>=x.te){a.pause();end()}},30);a.onended=a.onerror=end;a.play().catch(end);sfxSync()}
+function sfxStop(id){(id?[id]:[...sfxPlay.keys()]).forEach(k=>{const set=sfxPlay.get(k);if(set){[...set].forEach(a=>{a.pause();a.dispatchEvent(new Event('ended'))})}});sfxSync()}
+async function addSfx(list){if(lock)return;const fs=[...list].filter(f=>/^audio\//.test(f.type)||/\.(mp3|wav|ogg|m4a|flac|aac)$/i.test(f.name));if(!fs.length)return toast('Choose audio files (MP3, WAV, OGG, M4A).');
+ for(const f of fs){const id=S.next++,dur=await duration(f);S.sfx.push({id,title:f.name.replace(/\.[^.]+$/,'').slice(0,60),dur});await putF('x:'+id,f)}
+ await save();drawSfx();toast(fs.length+' effect'+(fs.length===1?'':'s')+' added.')}
+$('#sfxg').addEventListener('click',async e=>{const c=e.target.closest('.sfx');if(!c)return;const id=+c.dataset.id;
+ if(e.target.closest('.sfxp'))sfxFire(id);
+ else if(e.target.closest('.sbemo')){if(!lock)emOpen(id)}
+ else if(e.target.closest('.sfxc')&&!lock)trOpen('x',id);
+ else if(e.target.closest('.sfxx')&&!lock){const x=S.sfx.find(v=>v.id===id);if(!x||!confirm('Delete the effect “'+(x.title||'Untitled effect')+'”?'))return;sfxStop(id);S.sfx=S.sfx.filter(v=>v!==x);await delF('x:'+id);await save();drawSfx()}
+ else if(e.target.closest('.sbimg')&&!e.target.closest('button'))sfxFire(id)});
+$('#sfxg').addEventListener('input',e=>{const c=e.target.closest('.sfx'),x=c&&S.sfx.find(v=>v.id===+c.dataset.id);if(x&&!lock){if(e.target.classList.contains('sfxt'))x.title=e.target.value;else if(e.target.classList.contains('sfxdesc')){x.desc=e.target.value;grow(e.target)}else return;later(save)}});
+sv.oninput=()=>{store('sb_sfxv',sv.value);sfxPlay.forEach((set,id)=>set.forEach(a=>a.volume=fxVol(id)))};
+$('#sfxs').onclick=()=>sfxStop();
+$('#sfxa').onclick=()=>{if(!lock)$('#fx').click()};
+$('#fx').onchange=e=>{const fs=[...e.target.files];e.target.value='';addSfx(fs)};
+
+/* ---- script: a text document for each scene, shown on the right ---- */
+const scrt=$('#scrt');let sf=+store('sb_sf')||16;const setSf=()=>scrt.style.setProperty('--sf',sf+'px');setSf();
+const pf=$('#spdf');
+/* one PDF can be shared by every scene (stored as p:g); a scene's own PDF takes priority */
+const pdfKey=s=>s.pdf?'p:'+s.id:'p:g';
+function drawScript(){const s=scn(sel);$('#scrn').textContent=s?(s.name||'Untitled scene'):'';scrt.disabled=!s;const v=s&&s.script||'';if(scrt.value!==v)scrt.value=v;
+ const own=!!(s&&s.pdf),has=own||!!(s&&S.gpdf),pv=has&&s.view!=='text';
+ $('#sfi').disabled=$('#spa').disabled=lock||!s;
+ ['#vt','#vp','#spo','#spx'].forEach(i=>$(i).hidden=!has);$('#spa').hidden=own;$('#spg').hidden=!own;
+ $('#vt').setAttribute('aria-pressed',!pv);$('#vp').setAttribute('aria-pressed',pv);
+ scrt.hidden=pv;pf.hidden=!pv;$('#sfm').hidden=$('#sfp').hidden=$('#sfi').hidden=pv;
+ if(pv){const fk=pdfKey(s),key=fk+':'+(own?s.pv||0:S.gv||0);if(pf.dataset.k!==key){pf.dataset.k=key;url(fk).then(u=>{if(u&&pf.dataset.k===key)pf.src=u+'#view=FitH'})}}
+ else if(pf.dataset.k){pf.dataset.k='';pf.removeAttribute('src')}}
+scrt.addEventListener('input',()=>{const s=scn(sel);if(!s||lock)return;s.script=scrt.value;later(save)});
+$('#sfm').onclick=()=>{sf=Math.max(12,sf-2);store('sb_sf',sf);setSf()};
+$('#sfp').onclick=()=>{sf=Math.min(36,sf+2);store('sb_sf',sf);setSf()};
+$('#sfi').onclick=()=>{if(!lock&&scn(sel))$('#fs').click()};
+$('#fs').onchange=async e=>{const f=e.target.files[0];e.target.value='';const s=scn(sel);if(!f||!s||lock)return;
+ if(f.size>400000)return toast('That file is too large for a script. Keep it under 400 KB.');
+ if(s.script&&!confirm('Replace the current script for this scene?'))return;
+ try{s.script=(await f.text()).replace(/\r\n?/g,'\n');await save();drawScript();toast('Script loaded.')}catch(x){toast('Could not read that file.')}};
+$('#sl').addEventListener('input',e=>{if(e.target.classList.contains('scnn')){const s=scn(sel);if(s)$('#scrn').textContent=s.name||'Untitled scene'}});
+
+$('#vt').onclick=()=>{const s=scn(sel);if(s){s.view='text';save();drawScript()}};
+$('#vp').onclick=()=>{const s=scn(sel);if(s){s.view='pdf';save();drawScript()}};
+$('#spa').onclick=()=>{if(!lock&&scn(sel))$('#fp').click()};
+$('#fp').onchange=async e=>{const f=e.target.files[0];e.target.value='';const s=scn(sel);if(!f||!s||lock)return;
+ if(!(f.type==='application/pdf'||/\.pdf$/i.test(f.name)))return toast('Choose a PDF file.');
+ if(f.size>50*1024*1024)return toast('That PDF is too large. Keep it under 50 MB.');
+ try{drop('p:'+s.id);await putF('p:'+s.id,new Blob([f],{type:'application/pdf'}));s.pdf=true;s.view='pdf';s.pv=(s.pv||0)+1;await save();drawScript();toast('PDF added.')}catch(x){toast('Could not save that PDF.')}};
+$('#spo').onclick=async()=>{const s=scn(sel);if(!s||!(s.pdf||S.gpdf))return;const k=pdfKey(s),u=urls.get(k)||await url(k);if(u&&!window.open(u,'_blank'))toast('Your browser blocked the new tab. Allow pop-ups for this page.')};
+$('#spx').onclick=async()=>{const s=scn(sel);if(!s||lock||!(s.pdf||S.gpdf))return;
+ if(s.pdf){if(!confirm('Remove the PDF from this scene?'))return;await delF('p:'+s.id);s.pdf=false;s.view=''}
+ else{if(!confirm('Remove the shared PDF from all scenes?'))return;await delF('p:g');S.gpdf=false}
+ await save();drawScript()};
+$('#spg').onclick=async()=>{const s=scn(sel);if(!s||!s.pdf||lock)return;if(S.gpdf&&!confirm('Replace the PDF that every scene currently shows?'))return;
+ try{const b=await getF('p:'+s.id);if(!b)return toast('Could not read that PDF.');drop('p:g');await putF('p:g',b);S.gpdf=true;S.gv=(S.gv||0)+1;await save();drawScript();toast('This PDF now shows in every scene without its own PDF.')}catch(x){toast('Could not save that PDF.')}};
+
+/* ---- emoji picker for effects ---- */
+const EMOJIS='💥 🔔 👏 😂 😱 🚪 👣 🥁 🎺 🎸 🎹 🎤 🔊 📣 ⚡ 🌧️ 🌩️ 🔥 💨 🌊 🐶 🐱 🐦 🐴 🚗 🚨 ✈️ 🚀 💣 🔫 🗡️ 🛎️ 📞 ⏰ 💡 🎬 🎭 🎉 🎊 🎈 👻 💀 😈 ❤️ 💔 ✨ 🌟 🎁 🔨 🍻 👋 🤣 😭 😮 🤔 🎶'.split(' ');
+function applyLevels(){autoFade();sfxPlay.forEach((set,id)=>set.forEach(a=>a.volume=fxVol(id)))}
+
+/* ---- link sound effects to a song: they play when the song starts ---- */
+let lkFor=0;
+function lkOpen(id){const t=trk(id);if(!t||lock)return;lkFor=id;const l=S.sfx||[];$('#lk-n').textContent=l.length?'Checked effects play automatically when “'+(t.title||'Untitled song')+'” starts.':'There are no sound effects yet. Add some under “Sound effects” first.';
+ $('#lk-l').innerHTML=l.map(x=>`<label><input type="checkbox" data-id="${x.id}"${(t.fx||[]).includes(x.id)?' checked':''}><span class="lke">${E(x.emoji||'♪')}</span><span>${E(x.title||'Untitled effect')}</span></label>`).join('');$('#lk').classList.add('on');document.body.style.overflow='hidden'}
+function lkClose(){lkFor=0;$('#lk').classList.remove('on');document.body.style.overflow='';drawSongs()}
+$('#lk-l').addEventListener('change',async e=>{const c=e.target.closest('input[data-id]'),t=trk(lkFor);if(!c||!t||lock)return;const id=+c.dataset.id,f=(t.fx||[]).filter(i=>i!==id);if(c.checked)f.push(id);t.fx=f;await save()});
+$('#lk-x').onclick=lkClose;$('#lk').addEventListener('mousedown',e=>{if(e.target===$('#lk'))lkClose()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#lk').classList.contains('on')){e.preventDefault();e.stopImmediatePropagation();lkClose()}},true);
+let emFor=0;
+$('#em-g').innerHTML=EMOJIS.map(e=>`<button type="button" data-e="${e}" aria-label="${e}">${e}</button>`).join('');
+const firstG=v=>{v=String(v||'').trim();if(!v)return'';try{return[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(v)][0].segment}catch(e){return Array.from(v)[0]||''}};
+function emOpen(id){if(lock)return;emFor=id;$('#em-i').value='';$('#em').classList.add('on');document.body.style.overflow='hidden'}
+function emClose(){emFor=0;$('#em').classList.remove('on');document.body.style.overflow=''}
+async function emSet(v){const x=S.sfx.find(o=>o.id===emFor);if(x){if(v)x.emoji=v;else delete x.emoji;await save();drawSfx()}emClose()}
+$('#em-g').addEventListener('click',e=>{const b=e.target.closest('button[data-e]');if(b)emSet(b.dataset.e)});
+const emUse=()=>{const g=firstG($('#em-i').value);if(!g||!/[\p{Extended_Pictographic}\p{Emoji_Presentation}]/u.test(g))return toast('Type or paste an emoji.');emSet(g)};
+$('#em-u').onclick=emUse;$('#em-i').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();emUse()}});
+$('#em-n').onclick=()=>emSet('');$('#em-x').onclick=emClose;
+$('#em').addEventListener('mousedown',e=>{if(e.target===$('#em'))emClose()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#em').classList.contains('on')){e.preventDefault();e.stopImmediatePropagation();emClose()}},true);
+
+/* ---- trim editor: pick where a song or effect starts and ends (the original file is never changed) ---- */
+let TR=null;const trc=$('#tr-c'),trx=trc.getContext('2d'),trT=e=>{const r=trc.getBoundingClientRect();return(e.clientX-r.left)/r.width*TR.dur};
+function trDraw(){if(!TR||!TR.peaks)return;const dpr=devicePixelRatio||1,W=Math.max(300,Math.round(trc.clientWidth*dpr)),H=Math.round(130*dpr);if(trc.width!==W)trc.width=W;if(trc.height!==H)trc.height=H;
+ trx.clearRect(0,0,W,H);const N=TR.peaks.length,bw=W/N,xs=TR.s/TR.dur*W,xe=TR.e/TR.dur*W;
+ for(let i=0;i<N;i++){const x=i*bw,bh=Math.max(2,TR.peaks[i]*H*.9);trx.fillStyle=(x+bw/2>=xs&&x+bw/2<=xe)?'#c06be0':'#4a3a55';trx.fillRect(x,(H-bh)/2,Math.max(1,bw-1),bh)}
+ trx.fillStyle='#fff';[xs,xe].forEach(x=>{trx.fillRect(x-1.5*dpr,0,3*dpr,H);trx.fillRect(x-5*dpr,H/2-16*dpr,10*dpr,32*dpr)});
+ if(TR.ph>=0){trx.fillStyle='#ffcc33';trx.fillRect(TR.ph/TR.dur*W-1,0,2*dpr,H)}}
+function trSync(skip){if(!TR)return;if(skip!=='s')$('#tr-s').value=TR.s.toFixed(2);if(skip!=='e')$('#tr-e').value=TR.e.toFixed(2);$('#tr-l').textContent='Keeps '+(TR.e-TR.s).toFixed(1)+' s of '+TR.dur.toFixed(1)+' s'}
+function trStop(){if(TR&&TR.au){TR.au.pause();TR.au=null;TR.ph=-1;$('#tr-p').textContent='Preview';trDraw()}}
+function trPrev(){if(!TR||!TR.peaks)return;trStop();url((TR.kind==='x'?'x:':'a:')+TR.id).then(u=>{if(!u||!TR)return;const a=new Audio(u);a.volume=.9;a.currentTime=TR.s;TR.au=a;$('#tr-p').textContent='Stop preview';
+ const tick=()=>{if(!TR||TR.au!==a)return;if(a.currentTime>=TR.e||a.ended){trStop();return}TR.ph=a.currentTime;trDraw();requestAnimationFrame(tick)};a.play().then(()=>requestAnimationFrame(tick)).catch(()=>trStop())})}
+function trClose(){trStop();TR=null;$('#tr').classList.remove('on');document.body.style.overflow=''}
+async function trOpen(kind,id){const obj=kind==='x'?S.sfx.find(v=>v.id===id):trk(id);if(!obj||lock)return;
+ if(!au.paused)au.pause();
+ $('#tr').classList.add('on');document.body.style.overflow='hidden';$('#tr-h').textContent='Trim: '+(obj.title||'Untitled');$('#tr-n').textContent='Loading the waveform…';$('#tr-m').textContent='';$('#tr-ok').disabled=true;$('#tr-p').textContent='Preview';
+ const me=TR={kind,id,obj,peaks:null,dur:0,s:0,e:0,drag:null,au:null,ph:-1};
+ try{const b=await getF((kind==='x'?'x:':'a:')+id);if(!b)throw 0;const ab=await b.arrayBuffer(),ac=new(window.AudioContext||window.webkitAudioContext)();let buf;try{buf=await ac.decodeAudioData(ab)}finally{if(ac.close)ac.close()}
+  if(TR!==me)return;const N=800,ch=buf.getChannelData(0),step=Math.max(1,Math.floor(ch.length/N)),pk=new Float32Array(N);
+  for(let i=0;i<N;i++){let m=0;const a=i*step,z=Math.min(ch.length,a+step),k=Math.max(1,step>>6);for(let j=a;j<z;j+=k){const v=Math.abs(ch[j]);if(v>m)m=v}pk[i]=m}
+  me.peaks=pk;me.dur=buf.duration;me.s=obj.ts||0;me.e=obj.te>0?obj.te:buf.duration;
+  $('#tr-n').textContent='Drag the white handles or type the times. Preview plays only the part you keep.';$('#tr-ok').disabled=false;trSync();trDraw()}
+ catch(e){if(TR===me)$('#tr-n').textContent='Could not read that audio file to draw it.'}}
+function trMove(e){const t=Math.max(0,Math.min(TR.dur,trT(e)));if(TR.drag==='s')TR.s=Math.min(t,TR.e-.1);else TR.e=Math.max(t,TR.s+.1);trSync();trDraw()}
+trc.addEventListener('pointerdown',e=>{if(!TR||!TR.peaks)return;try{trc.setPointerCapture(e.pointerId)}catch(x){}const t=trT(e);TR.drag=Math.abs(t-TR.s)<=Math.abs(t-TR.e)?'s':'e';trMove(e)});
+trc.addEventListener('pointermove',e=>{if(TR&&TR.drag)trMove(e)});
+['pointerup','pointercancel'].forEach(n=>trc.addEventListener(n,()=>{if(TR)TR.drag=null}));
+['s','e'].forEach(k=>{const i=$('#tr-'+k);
+ i.addEventListener('input',()=>{if(!TR||!TR.peaks)return;const v=parseFloat(i.value);if(isNaN(v))return;if(k==='s')TR.s=Math.max(0,Math.min(v,TR.e-.1));else TR.e=Math.min(TR.dur,Math.max(v,TR.s+.1));trSync(k);trDraw()});
+ i.addEventListener('change',()=>{trSync();trDraw()})});
+$('#tr-p').onclick=()=>TR&&TR.au?trStop():trPrev();
+$('#tr-r').onclick=()=>{if(TR&&TR.peaks){TR.s=0;TR.e=TR.dur;trSync();trDraw()}};
+$('#tr-x').onclick=trClose;
+$('#tr').addEventListener('mousedown',e=>{if(e.target===$('#tr'))trClose()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&TR){e.preventDefault();e.stopImmediatePropagation();trClose()}},true);
+addEventListener('resize',trDraw);
+$('#tr-ok').onclick=async()=>{if(!TR||!TR.peaks)return;const{kind,id,obj,s,e,dur}=TR;
+ obj.ts=s>.05?+s.toFixed(2):0;obj.te=e<dur-.05?+e.toFixed(2):0;
+ if(kind==='a'&&cur===id)stopPlay(true);
+ trClose();await save();kind==='x'?drawSfx():drawSongs();toast(obj.ts||obj.te?'Trim saved.':'Trim removed: the full file will play.')};
+
+/* ---- player ---- */
+const au=new Audio(),vol=$('#vol'),seek=$('#seek');au.preload='auto';
+vol.value=store('sb_vol')||.8;au.volume=mvol();
+let fadeT=null,load=0,rng={s:0,e:0},rt=null;
+const stopFade=()=>{clearInterval(fadeT);fadeT=null;au.volume=mvol()};
+function syncPlay(){document.querySelectorAll('.sbc').forEach(c=>{const on=+c.dataset.id===cur;c.classList.toggle('cur',on);c.classList.toggle('playing',(on&&!au.paused)||(xon&&!c.classList.contains('sfx')&&xid.includes(+c.dataset.id)))});$('#pp').textContent=au.paused?'▶':'❚❚';updPicBtn()}
+const tm=()=>{const d=au.duration||0,s0=rng.s,e0=rng.e>0?rng.e:d,len=Math.max(0,e0-s0);$('#tm').textContent=fmt(Math.max(0,au.currentTime-s0))+' / '+fmt(len);if(len)seek.value=Math.min(1000,Math.max(0,(au.currentTime-s0)/len*1000))};
+function stopPlay(close){stopFade();clearPic();au.pause();try{au.currentTime=rng.s}catch(e){}if(close){au.removeAttribute('src');au.load();cur=0;load++;$('#bar').classList.remove('on')}tm();syncPlay()}
+function fadeOut(){if(au.paused||fadeT)return;if($('#bkfo').checked&&hasPic()){blkAuto=true;setBlack(true,2)}const v0=au.volume,t0=performance.now();fadeT=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/2000);au.volume=v0*(1-k);if(k>=1)stopPlay()},50)}
+/* play again from the start point when the song has reached its end */
+function togglePlay(){if(!au.src)return;if(!au.paused){au.pause();return}const e=rng.e>0?rng.e:au.duration;if(au.ended||(e>0&&isFinite(e)&&au.currentTime>=e-.05)){try{au.currentTime=rng.s}catch(x){}}stopFade();au.play().catch(()=>{})}
+function fadeOld(src,at,v0){const o=new Audio(src);try{o.currentTime=at}catch(e){}o.volume=v0;if(BX.ctx)try{boostWire(o)}catch(e){}o.play().catch(()=>{});const t0=performance.now(),iv=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/2000);o.volume=v0*(1-k);if(k>=1){clearInterval(iv);o.pause();o.removeAttribute('src');o.load()}},50)}
+async function play(id){if(cur===id&&au.src){togglePlay();return}
+ const wasV=au.volume;stopFade();const t=trk(id);if(!t)return;const n=++load,u=await url('a:'+id);if(n!==load)return;if(!u)return toast('That song’s file is missing.');
+ if(!au.paused&&au.src&&cur&&cur!==id)fadeOld(au.src,au.currentTime,wasV);   /* the song that was playing fades out as the new one starts */
+ cur=id;picOff=false;spSong(t);rng={s:t.ts||0,e:t.te||0};au.src=u;if(rng.s>0)au.currentTime=rng.s;setLoop();autoFade();if(dReady()&&shown!==t.scene){shown=t.scene;drawDisp();updShow()}   /* tab 2 follows the song you play */$('#bt').textContent=t.title||'Untitled song';$('#bar').classList.add('on');try{await au.play()}catch(e){}syncPlay();(t.fx||[]).forEach(i=>{if((S.sfx||[]).some(x=>x.id===i))sfxFire(i)})}
+['play','pause','ended'].forEach(e=>au.addEventListener(e,syncPlay));
+/* a trimmed song plays only from its start point to its end point; looping repeats just that part */
+const manual=()=>rng.s>0||rng.e>0,setLoop=()=>{au.loop=$('#loop').checked&&!manual()};
+const afOn=()=>$('#afade').checked&&!$('#loop').checked;
+const hasPic=()=>{const t=trk(cur);return !!(t&&t.c)};
+const bkZone=()=>{const d=au.duration||0,e=rng.e>0?rng.e:d,len=e-rng.s,F=len>0&&isFinite(len)?Math.min(2,len/2):2,rem=e-au.currentTime;
+ if($('#bkfo').checked&&hasPic()&&!$('#loop').checked&&e>0&&isFinite(e)&&rem<F){if(!blkAuto){blkAuto=true;setBlack(true,Math.max(.2,rem))}}
+ else if(blkAuto){blkAuto=false;setBlack(false,$('#afin').checked?2:.6)}};
+const autoFade=()=>{bkZone();if(fadeT)return;const v=mvol(),d=au.duration||0,e=rng.e>0?rng.e:d,len=e-rng.s,F=len>0&&isFinite(len)?Math.min(2,len/2):2;let k=1;
+ if($('#afin').checked)k=Math.min(k,Math.max(0,au.currentTime-rng.s)/F);
+ if(afOn()&&e>0&&isFinite(e))k=Math.min(k,(e-au.currentTime)/F);
+ au.volume=v*Math.min(1,Math.max(0,k))};
+const chk=()=>{autoFade();if(rng.e>0&&au.currentTime>=rng.e){if($('#loop').checked)au.currentTime=rng.s;else{au.pause();au.currentTime=rng.s;clearPic()}}};
+au.addEventListener('play',()=>{autoFade();setPic();clearInterval(rt);rt=setInterval(chk,40)});au.addEventListener('pause',()=>clearInterval(rt));
+au.addEventListener('ended',()=>{if(manual()&&$('#loop').checked&&cur){au.currentTime=rng.s;au.play().catch(()=>{})}else{clearPic();try{au.currentTime=rng.s}catch(x){}tm();autoFade()}});
+['timeupdate','loadedmetadata'].forEach(e=>au.addEventListener(e,tm));
+
+/* ---- booster: lifts everything (songs and effects) above 100% with Web Audio gain plus a limiter so loud parts don't crackle.
+   It only switches on once the slider goes above 100%; at 100% the sound is played exactly as before. ---- */
+const BX={ctx:null,gain:null,els:new WeakSet(),warn:0,v:Math.min(4,Math.max(1,+store('sb_boost')||1))};
+function boostGraph(){if(BX.ctx)return BX.ctx;if(location.protocol==='file:')return null;
+ try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;const c=new C(),g=c.createGain(),l=c.createDynamicsCompressor();
+  l.threshold.value=-1;l.knee.value=0;l.ratio.value=20;l.attack.value=.002;l.release.value=.12;g.gain.value=BX.v;g.connect(l);l.connect(c.destination);BX.ctx=c;BX.gain=g}catch(e){return null}
+ return BX.ctx}
+function boostWire(a){if(!BX.ctx||BX.els.has(a))return;try{BX.ctx.createMediaElementSource(a).connect(BX.gain);BX.els.add(a)}catch(e){}}
+function boostApply(){
+ if(BX.v>1&&!BX.ctx){if(boostGraph()){boostWire(au);sfxPlay.forEach(s=>s.forEach(boostWire))}
+  else{if(!BX.warn){BX.warn=1;toast('The booster needs this page to be opened from a web address (http or https), not straight from a file.')}BX.v=1;bs.value=1;bxLabel()}}
+ if(BX.gain)BX.gain.gain.value=BX.v;
+ if(BX.ctx&&BX.ctx.state==='suspended')BX.ctx.resume().catch(()=>{})}
+const bs=$('#boost'),bxLabel=()=>{$('#boostv').textContent=Math.round(BX.v*100)+'%'};
+bs.value=BX.v;bxLabel();
+bs.oninput=()=>{BX.v=+bs.value;store('sb_boost',BX.v);bxLabel();boostApply()};
+bs.ondblclick=()=>{bs.value=1;bs.oninput()};
+au.addEventListener('play',boostApply);
+
+/* ---- crossfader: two songs, one slider. Left = song 1, right = song 2, in between = a blend ---- */
+const xa=[new Audio(),new Audio()],xid=[0,0],xs=[$('#xf1'),$('#xf2')];let xon=false,xt=null,xn=0,xr=null,x2go=false;
+/* when song 1 reaches its last 2 seconds, start song 2 from its beginning and slide over to it */
+function xAuto(){const t=trk(xid[0]),u=trk(xid[1]);if(!xon||!t||!u||!$('#xfa').checked){xr=null;return}
+ const a=xa[0],r=$('#xfr'),left=xEnd(a,t)-a.currentTime;
+ if(!xr){if(a.paused||!(left<=2)||+r.value>=100)return;if(+r.value===0&&!xPr())xa[1].currentTime=u.ts||0;xr={v:+r.value,t:performance.now(),d:Math.max(.2,left)*1000}}
+ const k=Math.min(1,(performance.now()-xr.t)/xr.d);r.value=xr.v+(100-xr.v)*k;if(k>=1)xr=null}
+const xEnd=(a,t)=>t.te>0?t.te:a.duration;
+const xPr=()=>{const a=trk(xid[0]);return !!(a&&xid[1]&&a.pr===xid[1])};   /* the two loaded songs are a pair */
+function xFill(){xs.forEach((el,i)=>{const was=+el.value||+store('sb_xf'+i)||0;
+  el.innerHTML='<option value="0">Choose a song</option>'+S.scenes.map(c=>`<optgroup label="${E(c.name||'Untitled scene')}">${inScene(c.id).map(t=>`<option value="${t.id}">${E(t.title||'Untitled song')}</option>`).join('')}</optgroup>`).join('');
+  el.value=trk(was)?was:0})}
+let xfo=0;
+function xFx(a,t){const s0=t.ts||0,e=xEnd(a,t),F=2;let k=1;
+ if($('#afin').checked)k=Math.min(k,Math.max(0,a.currentTime-s0)/F);
+ if($('#afade').checked&&!$('#xfl').checked&&e>0&&isFinite(e))k=Math.min(k,Math.max(0,e-a.currentTime)/F);
+ return Math.min(1,Math.max(0,k))}
+function xTick(){xAuto();if(xfo&&performance.now()-xfo>=2000){xfo=0;xStop();return}const p=$('#xfr').value/100,g=[Math.cos(p*Math.PI/2),Math.sin(p*Math.PI/2)];if(p===1)g[0]=0;
+ $('#xfv1').textContent='Song 1: '+Math.round((1-p)*100)+'%';$('#xfv2').textContent='Song 2: '+Math.round(p*100)+'%'+(xon&&!x2go&&!xPr()?' (starts at 50%)':'');
+ xa.forEach((a,i)=>{const t=trk(xid[i]);if(!t){a.pause();return}
+  a.volume=mx.mm||mx.mu?0:Math.min(1,mx.master*(+vol.value)*itemGain(t)*g[i]*xFx(a,t)*(xfo?Math.max(0,1-(performance.now()-xfo)/2000):1));
+  if(!xon)return;
+  if(i===1&&!x2go){if(p<.5&&!xPr()){a.pause();return}x2go=true;a.currentTime=t.ts||0}   /* song 2 never starts before the slider reaches 50%, unless the two songs are paired */
+  const e=xEnd(a,t),done=a.ended||(e>0&&a.currentTime>=e-.03);
+  if(done){if(!$('#xfl').checked){a.pause();return}a.currentTime=t.ts||0}
+  if($('#xfh').checked&&g[i]<.001)a.pause();else if(a.paused)a.play().catch(()=>{})});
+ if(xon&&!$('#xfl').checked&&xa.every((a,i)=>{const t=trk(xid[i]);return !t||(i===1&&!x2go)||a.ended||a.currentTime>=xEnd(a,t)-.03}))xStop();else xBar(p)}
+/* the bottom bar shows whatever the crossfader is playing */
+function xBar(p){const b=$('#bar');if(!xon)return;b.classList.add('on','xm');
+ const pl=xa.map((a,i)=>({a,t:trk(xid[i]),i})).filter(o=>o.t&&!o.a.paused);
+ $('#bt').textContent=pl.length?pl.map(o=>o.t.title||'Untitled song').join('  ↔  '):'Crossfader';
+ $('#pp').textContent='❚❚';
+ const d=(x2go&&p>=.5)?1:0,t=trk(xid[d]),a=xa[d];if(!t)return;
+ const s0=t.ts||0,e0=xEnd(a,t),len=Math.max(0,(isFinite(e0)?e0:0)-s0);
+ $('#tm').textContent=fmt(Math.max(0,a.currentTime-s0))+' / '+fmt(len);if(len)seek.value=Math.min(1000,Math.max(0,(a.currentTime-s0)/len*1000))}
+function xPause(){xr=null;xn++;xon=false;clearInterval(xt);xa.forEach(a=>a.pause());$('#xfgo').textContent='Play';syncPlay();if($('#bar').classList.contains('xm'))$('#pp').textContent='▶'}
+function xStop(keepBar){xfo=0;xPause();x2go=false;xid.fill(0);xa.forEach(a=>{a.removeAttribute('src');a.load()});
+ const b=$('#bar');if(b.classList.contains('xm')){b.classList.remove('xm');if(keepBar!==true)b.classList.remove('on')}}
+async function xPlay(){if(xon)return xPause();const ids=xs.map(el=>+el.value);
+ if(!ids[0]||!ids[1])return toast('Choose both songs first.');
+ const n=++xn,u=await Promise.all(ids.map(id=>url('a:'+id)));if(n!==xn)return;if(!u[0]||!u[1])return toast('One of those song files is missing.');
+ stopPlay(true);
+ xa.forEach((a,i)=>{const t=trk(ids[i]),s=t.ts||0;
+  if(xid[i]!==ids[i]){xid[i]=ids[i];a.src=u[i];a.currentTime=s;if(i===1)x2go=false}
+  else if(a.ended||(xEnd(a,t)>0&&a.currentTime>=xEnd(a,t)-.03)){a.currentTime=s;if(i===1)x2go=false};
+  if(BX.ctx)boostWire(a)});
+ if(BX.v>1){boostApply();xa.forEach(boostWire)}
+ $('#loop').checked=$('#xfl').checked;xfo=0;xon=true;$('#xfgo').textContent='Pause';syncPlay();xTick();clearInterval(xt);xt=setInterval(xTick,40)}
+function xShow(on){if(on){xFill();xTick()}$('#xfp').classList.toggle('on',on);$('#xfb').setAttribute('aria-pressed',on)}
+$('#xfb').onclick=()=>xShow(!$('#xfp').classList.contains('on'));$('#xfx').onclick=()=>xShow(false);
+
+$('#loop').addEventListener('change',()=>{if($('#bar').classList.contains('xm'))$('#xfl').checked=$('#loop').checked});
+$('#xfl').addEventListener('change',()=>{if($('#bar').classList.contains('xm'))$('#loop').checked=$('#xfl').checked});
+$('#xfgo').onclick=xPlay;$('#xfst').onclick=()=>xStop();$('#xfr').oninput=()=>{xr=null;xTick()};
+xs.forEach((el,i)=>el.onchange=()=>{store('sb_xf'+i,el.value);xStop()});
+au.addEventListener('play',()=>xStop(true));
+/* ---- pairing: link 2 songs; playing either one loads both into the crossfader (song you pressed = song 1, its partner = song 2) ---- */
+let prPick=0;
+const unpair=t=>{const o=t&&t.pr&&trk(t.pr);if(o&&o.pr===t.id)delete o.pr;if(t)delete t.pr};
+async function pairClick(id){const t=trk(id);if(!t)return;
+ if(prPick===id){prPick=0;return toast('Pairing cancelled.')}
+ if(!prPick){if(t.pr&&trk(t.pr)){unpair(t);await save();drawSongs();return toast('Songs unpaired.')}
+  prPick=id;return toast('Now press ⇄ Pair on the song to pair with “'+(t.title||'Untitled song')+'”. Press it again to cancel.')}
+ const a=trk(prPick);prPick=0;if(!a)return;unpair(a);unpair(t);a.pr=t.id;t.pr=a.id;await save();drawSongs();
+ toast('Paired. Playing either song now plays both in the crossfader.')}
+function playOrPair(id){const t=trk(id),p=t&&t.pr&&trk(t.pr);if(!p||p.id===id)return play(id);
+ if(xid[0]===id&&xid[1]===p.id)return xPlay();   /* same pair already loaded: pause or resume */
+ xStop();xFill();xs[0].value=id;xs[1].value=p.id;store('sb_xf0',id);store('sb_xf1',p.id);$('#xfr').value=0;xPlay()}
+/* Alt+click a song: the first click picks song 1, the next picks song 2, then it starts over */
+let xpick=0;
+$('#grid').addEventListener('click',e=>{const c=e.altKey&&e.target.closest('.sbc'),t=c&&trk(+c.dataset.id);if(!t)return;
+ e.preventDefault();e.stopPropagation();const i=xpick;xpick=1-i;
+ xStop();xShow(true);xs[i].value=t.id;store('sb_xf'+i,t.id);if(i===0){$('#xfr').value=0}xTick();
+ toast('Song '+(i+1)+': '+(t.title||'Untitled song'))},true);
+
+/* ---- phone / offline: installable app + "Save offline" (only when the page is opened from http or https) ---- */
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+else $('#offb').style.display='none';
+$('#offb').onclick=async()=>{const list=[...new Set(Object.values(S.files||{}))];if(!list.length)return toast('There are no project files to save.');
+ if(!confirm('Save all '+list.length+' songs, pictures and PDFs on this device so the soundboard works without internet?\n\nThis can use a lot of data, so Wi-Fi is best.'))return;
+ const b=$('#offb'),c=await caches.open('sb-media-v1');let n=0,bad=0;b.disabled=true;
+ for(const p of list){b.textContent='Saving '+(++n)+'/'+list.length+'…';const u=new URL(encodeURI(p),location.href).href;
+  try{if(await c.match(u))continue;const r=await fetch(u);if(!r.ok)throw 0;await c.put(u,r)}catch(e){bad++}}
+ b.disabled=false;b.textContent='Save offline';try{navigator.storage.persist()}catch(e){}
+ toast(bad?bad+' file(s) could not be saved. Try again with a better connection.':'Everything is saved. It now works without internet.')};
+$('#pp').onclick=()=>$('#bar').classList.contains('xm')?xPlay():togglePlay();
+seek.oninput=()=>{if($('#bar').classList.contains('xm')){const i=x2go&&+$('#xfr').value>=50?1:0,t=trk(xid[i]),a=xa[i];if(!t)return;const s0=t.ts||0,e0=xEnd(a,t);if(e0>0&&isFinite(e0))a.currentTime=s0+seek.value/1000*(e0-s0);return}
+ const d=au.duration;if(!d)return;const s0=rng.s,e0=rng.e>0?rng.e:d;au.currentTime=s0+seek.value/1000*(e0-s0)};
+vol.oninput=()=>{store('sb_vol',vol.value);autoFade()};
+$('#loop').onchange=()=>setLoop();
+$('#afade').checked=store('sb_afade')!=='0';$('#afin').checked=store('sb_afin')==='1';
+$('#afade').onchange=()=>{store('sb_afade',$('#afade').checked?'1':'0');autoFade()};$('#afin').onchange=()=>{store('sb_afin',$('#afin').checked?'1':'0');autoFade()};
+$('#bkfo').checked=store('sb_bkfo')==='1';$('#bkfo').onchange=()=>{store('sb_bkfo',$('#bkfo').checked?'1':'0');if(!$('#bkfo').checked&&blkAuto){blkAuto=false;setBlack(false,.6)}else autoFade()};
+$('#fade').onclick=()=>{if($('#bar').classList.contains('xm')){if(xon&&!xfo)xfo=performance.now()}else fadeOut()};
+$('#pich').onclick=()=>{if(picOff){picOff=false;setPic()}else{picOff=true;if(pic){pic=0;backdrop()}}updPicBtn()};$('#stop').onclick=()=>{if($('#bar').classList.contains('xm'))xStop();else stopPlay()};
+addEventListener('keydown',e=>{if(e.code!=='Space'||!au.src||$('#tr').classList.contains('on'))return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|BUTTON)$/.test(a.tagName))return;e.preventDefault();au.paused?au.play().catch(()=>{}):au.pause()});
+
+/* ---- clicks and typing ---- */
+let coverFor=0,bgFor=0;
+$('#grid').addEventListener('click',e=>{const c=e.target.closest('.sbc');if(!c)return;const id=+c.dataset.id;
+ if(e.target.closest('.sbplay'))playOrPair(id);else if(e.target.closest('.sbpr')&&!lock)pairClick(id);else if(e.target.closest('.sbx'))rmTrack(id);else if(e.target.closest('.sbln')&&!lock)lkOpen(id);else if(e.target.closest('.sbov')&&!lock){const t=trk(id);t.ov=!t.ov;save();drawSongs();backdrop()}else if(e.target.closest('.sbsp')&&!lock)tgSp(id);else if(e.target.closest('.sbtr')&&!lock)trOpen('a',id);else if(e.target.closest('.sbcam')&&!lock){coverFor=id;$('#fc').click()}});
+$('#sl').addEventListener('click',e=>{const c=e.target.closest('.scn');if(!c)return;const id=+c.dataset.id;
+ if(e.target.closest('.scx'))return rmScene(id);
+ if(e.target.closest('.scp')){if(!lock){bgFor=id;$('#fb').click()}return}
+ if(e.target.closest('.scg'))return;
+ if(id!==sel){sel=id;store('sb_sel',String(id));document.querySelectorAll('.scn').forEach(x=>x.classList.toggle('on',+x.dataset.id===id));drawSongs();backdrop();updShow();drawScript()}});
+$('#grid').addEventListener('input',e=>{const c=e.target.closest('.sbc'),t=c&&trk(+c.dataset.id);if(!t||lock)return;
+ if(e.target.classList.contains('sbt')){t.title=e.target.value;if(cur===t.id)$('#bt').textContent=t.title||'Untitled song'}else if(e.target.classList.contains('sbd')){t.desc=e.target.value;grow(e.target)}later(save)});
+$('#sl').addEventListener('input',e=>{const c=e.target.closest('.scn'),s=c&&scn(+c.dataset.id);if(!s||lock||!e.target.classList.contains('scnn'))return;s.name=e.target.value;if(s.id===sel)$('#sn').textContent=s.name||'Untitled scene';if(s.id===shown)drawDisp();later(save)});
+$('#ascn').onclick=async()=>{if(lock)return;mkScene();await save();render();const i=$('#sl .scn[data-id="'+sel+'"] .scnn');if(i){i.focus();i.select();i.scrollIntoView({block:'nearest'})}};
+$('#add').onclick=()=>{if(!lock)$('#fa').click()};
+$('#fa').onchange=e=>{const fs=[...e.target.files];e.target.value='';addFiles(fs)};
+$('#fc').onchange=e=>{const f=e.target.files[0];e.target.value='';setImg('c',coverFor,f);coverFor=0};
+$('#fb').onchange=e=>{const f=e.target.files[0];e.target.value='';setImg('b',bgFor,f);bgFor=0};
+$('#lockb').onclick=()=>{lock=!lock;const b=$('#lockb');b.setAttribute('aria-pressed',lock);b.textContent='Show mode: '+(lock?'on':'off');if(lock&&document.activeElement&&document.activeElement.blur)document.activeElement.blur();lockUI()};
+
+/* ---- drag: reorder songs and scenes, drop a song on a scene to move it, drop audio files anywhere to add them ---- */
+let dg=null;const hasFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
+document.addEventListener('dragstart',e=>{const h=e.target.closest&&e.target.closest('.sbh,.scg');if(!h)return;if(lock){e.preventDefault();return}
+ const c=h.closest('.sbc,.scn');dg={t:h.classList.contains('sbh')?'song':'scene',id:+c.dataset.id};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','x');e.dataTransfer.setDragImage(c,20,20);c.classList.add('dragging')});
+document.addEventListener('dragend',()=>{dg=null;document.querySelectorAll('.dragging,.over').forEach(x=>x.classList.remove('dragging','over'));document.body.classList.remove('dropnow')});
+document.addEventListener('dragover',e=>{const f=hasFiles(e);if(!dg&&!f)return;e.preventDefault();
+ document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));
+ if(f&&!lock)document.body.classList.add('dropnow');
+ if(dg){const t=e.target.closest&&e.target.closest(dg.t==='scene'?'.scn':'.scn,.sbc');if(t)t.classList.add('over')}});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('dropnow')});
+document.addEventListener('drop',async e=>{document.body.classList.remove('dropnow');
+ if(hasFiles(e)){e.preventDefault();addFiles(e.dataTransfer.files);return}
+ if(!dg||lock)return;e.preventDefault();const d=dg;dg=null;
+ const sc=e.target.closest('.scn'),sg=e.target.closest('.sbc');
+ if(d.t==='scene'){const a=scn(d.id),to=sc&&scn(+sc.dataset.id);if(!to||to===a)return;mv(S.scenes,a,to)}
+ else{const t=trk(d.id);if(!t)return;
+  if(sc){t.scene=+sc.dataset.id;S.tracks.splice(S.tracks.indexOf(t),1);S.tracks.push(t)}
+  else if(sg){const to=trk(+sg.dataset.id);if(!to||to===t)return;t.scene=to.scene;mv(S.tracks,t,to)}
+  else if(e.target.closest('.main')){S.tracks.splice(S.tracks.indexOf(t),1);t.scene=sel;S.tracks.push(t)}
+  else return}
+ await save();render()});
+
+/* ---- save everything into the project folder (media/ + soundboard.json) so it can go to git ---- */
+const slug=t=>String(t||'').normalize('NFKD').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase().slice(0,40)||'untitled';
+const EXT={'audio/mpeg':'mp3','audio/mp3':'mp3','audio/wav':'wav','audio/x-wav':'wav','audio/wave':'wav','audio/ogg':'ogg','audio/mp4':'m4a','audio/x-m4a':'m4a','audio/flac':'flac','audio/aac':'aac','image/jpeg':'jpg','image/gif':'gif','image/png':'png','image/webp':'webp','application/pdf':'pdf'};
+const extOf=b=>{const m=/\.([A-Za-z0-9]{1,5})$/.exec(b.name||'');return EXT[b.type]||(m&&m[1].toLowerCase())||'bin'};
+function mediaPath(k,b){const[kind,id]=k.split(':'),n=+id,t=kind==='a'||kind==='c'?trk(n):null,x=kind==='x'?S.sfx.find(v=>v.id===n):null,sc=kind==='b'||kind==='p'?scn(n):null;
+ let dir,label;if(kind==='a'){dir='songs';label=t&&t.title}else if(kind==='c'){dir='covers';label=t&&t.title}else if(kind==='x'){dir='effects';label=x&&x.title}else if(kind==='b'){dir='backgrounds';label=sc&&sc.name}else if(kind==='p'){dir='pdfs';label=id==='g'?'shared':sc&&sc.name}else return null;
+ if(id!=='g'&&!(t||x||sc))return null;const e=extOf(b),old=S.files[k];if(old&&old.split('.').pop()===e)return old;
+ return 'media/'+dir+'/'+(id==='g'?'shared':id+'-'+slug(label))+'.'+e}
+/* writes one file; retries a few times because VS Code, Live Server, OneDrive or antivirus can briefly touch a file mid-write */
+async function wr(dir,path,data){const parts=path.split('/'),n=parts.pop();
+ for(let i=0;;i++){try{let d=dir;for(const p of parts)d=await d.getDirectoryHandle(p,{create:true});const w=await(await d.getFileHandle(n,{create:true})).createWritable();try{await w.write(data);await w.close()}catch(e){try{await w.abort()}catch(_){}throw e}return}
+  catch(e){if(i>=4){e.path=path;throw e}await new Promise(r=>setTimeout(r,400*(i+1)))}}}
+$('#exp').onclick=async e=>{if(!window.showDirectoryPicker)return toast('This browser has folder saving turned off. In Brave, open brave://flags, search “file-system-access-api”, set it to Enabled and relaunch. Chrome and Edge work without changes.');
+ const btn=$('#exp');if(btn.disabled)return;
+ try{let dir=e.shiftKey?null:await tx('meta','readonly',o=>o.get('dir')).catch(()=>null);
+  if(dir){try{if((await dir.queryPermission({mode:'readwrite'}))!=='granted'&&(await dir.requestPermission({mode:'readwrite'}))!=='granted')dir=null}catch(x){dir=null}}
+  if(!dir){dir=await showDirectoryPicker({id:'soundboard',mode:'readwrite'});
+   try{await dir.getFileHandle('index.html')}catch(x){return toast('That folder has no index.html in it. Pick the folder that directly contains index.html.')}
+   await tx('meta','readwrite',o=>o.put(dir,'dir')).catch(()=>{});S.sent={}}  /* a newly chosen folder gets every file written again */
+  btn.disabled=true;btn.textContent='Saving…';
+  S.files=S.files||{};S.sent=S.sent||{};let n=0;const wrote=[];
+  for(const k of await tx('files','readonly',o=>o.getAllKeys())){const b=await rawF(k);if(!b)continue;const path=mediaPath(k,b);if(!path)continue;
+   if(S.sent[k]!==b.size||S.files[k]!==path){await wr(dir,path,b);S.sent[k]=b.size;S.files[k]=path;n++;wrote.push(path);await save()}S.files[k]=path}
+  const stamp=String(Date.now()),o=Object.assign({},S,{stamp});delete o.sent;delete o.fromStamp;
+  await wr(dir,'soundboard.json',new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));
+  S.fromStamp=stamp;await save();console.log('Written:',wrote);alert('Saved into the folder named “'+dir.name+'”.\n\n'+(n?n+' file(s) written:\n'+wrote.slice(0,15).join('\n'):'No new files needed writing (everything was already saved there).')+'\n\nsoundboard.json was updated.\n\nIf this is not the folder you are looking at, Shift+click the button and choose the right one.')}
+ catch(x){if(x&&x.name!=='AbortError')toast('Could not save '+(x.path?'“'+x.path+'”':'to the folder')+': '+(x.message||x)+' Close that file in other programs and try again.')}
+ finally{btn.disabled=false;btn.textContent='Save to project folder'}};
+
+/* ---- start ---- */
+(async()=>{
+ let m=null;try{m=await tx('meta','readonly',o=>o.get('main'))}catch(e){toast('Saving is turned off in this browser, so nothing will be kept after you close the page.')}
+ if(m&&!Array.isArray(m.scenes))m=null;
+ /* a soundboard.json next to this page (a project folder, e.g. from git) */
+ let pj=null;try{const r=await fetch('soundboard.json',{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&Array.isArray(j.scenes)&&Array.isArray(j.tracks))pj=j}}catch(e){}
+ const have=!!(m&&(m.scenes.length||m.tracks.length||(m.sfx||[]).length));
+ let useP=false;
+ if(pj){if(!have)useP=true;else if(pj.stamp&&pj.stamp!==m.fromStamp){useP=confirm('The project folder has a different soundboard.json than the one this browser last used.\n\nLoad the project folder version? This replaces what this browser has saved.');if(!useP){m.fromStamp=pj.stamp}}}
+ if(useP){try{if(have){await tx('files','readwrite',o=>o.clear());[...urls.keys()].forEach(drop)}}catch(e){}
+  S=pj;S.fromStamp=pj.stamp;delete S.stamp;delete S.sent;S.files=S.files||{};await save()}
+ else if(m)S=m;
+ if(!Array.isArray(S.sfx))S.sfx=[];
+ sel=parseInt(store('sb_sel'),10)||0;if(!scn(sel))sel=S.scenes.length?S.scenes[0].id:0;
+ render();tm();syncPlay();
+ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+})();
+addEventListener('beforeunload',()=>{if(dw&&!dw.closed)try{dw.close()}catch(e){}});
+</script></body></html>

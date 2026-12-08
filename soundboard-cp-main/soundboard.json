@@ -1,0 +1,249 @@
+{
+ "scenes": [
+  {
+   "id": 5,
+   "name": "Aircon Introduction",
+   "bg": true
+  },
+  {
+   "id": 9,
+   "name": "Kanal Introduction",
+   "bg": true
+  },
+  {
+   "id": 11,
+   "name": "Scene 1 - Museum ",
+   "bg": true,
+   "pdf": true,
+   "view": "pdf",
+   "pv": 1
+  },
+  {
+   "id": 17,
+   "name": "Scene 1.1 SAGUTAN",
+   "bg": true
+  },
+  {
+   "id": 22,
+   "name": "Scene 2 Debate Begins",
+   "bg": true,
+   "pdf": true,
+   "view": "pdf",
+   "pv": 1
+  },
+  {
+   "id": 27,
+   "name": "Scene 3 SNATCHER",
+   "bg": true
+  },
+  {
+   "id": 31,
+   "name": "Scene 4 - FINALE BYE BYE BYE",
+   "bg": true
+  }
+ ],
+ "tracks": [
+  {
+   "id": 6,
+   "scene": 5,
+   "title": "PinkPantheress Stateside",
+   "desc": "Aircon intro",
+   "dur": 38,
+   "c": false
+  },
+  {
+   "id": 10,
+   "scene": 9,
+   "title": "Flow G Since day one",
+   "desc": "",
+   "dur": 84,
+   "c": false
+  },
+  {
+   "id": 13,
+   "scene": 11,
+   "title": "Peer Gynt - Morning Mood",
+   "desc": "BGM:SCENE 1 PART 1",
+   "dur": 370,
+   "c": false
+  },
+  {
+   "id": 16,
+   "scene": 11,
+   "title": "Fetty Wap - Again (Official Instrumental)",
+   "desc": "BGM:SCENE 1 PART 2",
+   "dur": 290,
+   "c": false,
+   "ts": 0,
+   "te": 20
+  },
+  {
+   "id": 20,
+   "scene": 17,
+   "title": "BGM WITH BOXING BELL",
+   "desc": "",
+   "dur": 76,
+   "c": false,
+   "fx": [
+    15
+   ]
+  },
+  {
+   "id": 18,
+   "scene": 17,
+   "title": "Ako Ang Bagyo SHEAN Karaoke Version High Quality Instrumental",
+   "desc": "",
+   "dur": 286,
+   "c": false,
+   "ts": 50,
+   "te": 90
+  },
+  {
+   "id": 21,
+   "scene": 17,
+   "title": "Complicated - Avril Lavigne Karaoke 【No Guide Melody】 Instrumental",
+   "desc": "",
+   "dur": 254,
+   "c": false,
+   "ts": 5.08,
+   "te": 94
+  },
+  {
+   "id": 36,
+   "scene": 22,
+   "title": "Cutting Crew - (I Just) Died In Your Arms (Karaoke Version)",
+   "desc": "",
+   "dur": 258,
+   "c": true
+  },
+  {
+   "id": 24,
+   "scene": 22,
+   "title": "Paramore Still Into You (Official Instrumental)",
+   "desc": "",
+   "dur": 215,
+   "c": false,
+   "ts": 38,
+   "te": 71
+  },
+  {
+   "id": 25,
+   "scene": 22,
+   "title": "Charlie Puth - Attention (Karaoke Version)",
+   "desc": "",
+   "dur": 235,
+   "c": false,
+   "ts": 39,
+   "te": 76
+  },
+  {
+   "id": 28,
+   "scene": 27,
+   "title": "The Pink Panther Theme Music",
+   "desc": "",
+   "dur": 148,
+   "c": false
+  },
+  {
+   "id": 30,
+   "scene": 27,
+   "title": "My Chemical Romance • Famous Last Words (CC Karaoke Instrumental) [UVR SAM]",
+   "desc": "",
+   "dur": 300,
+   "c": true,
+   "ts": 197,
+   "te": 0,
+   "ov": true,
+   "sp": {
+    "on": true,
+    "x": 50,
+    "y": 50,
+    "r": 24,
+    "a": 60,
+    "d": 90
+   }
+  },
+  {
+   "id": 35,
+   "scene": 31,
+   "title": "INSTRUMENTAL Pasilyo - SunKissed Lola",
+   "desc": "",
+   "dur": 270,
+   "c": false
+  },
+  {
+   "id": 34,
+   "scene": 31,
+   "title": "NSYNC - Bye Bye Bye (Karaoke Version)",
+   "desc": "",
+   "dur": 218,
+   "c": false,
+   "ts": 6,
+   "te": 0,
+   "pr": 33
+  },
+  {
+   "id": 33,
+   "scene": 31,
+   "title": "NSYNC - Bye Bye Bye (Lyrics) (Deadpool 3 Soundtrack) (1)",
+   "desc": "",
+   "dur": 200,
+   "c": false,
+   "pr": 34
+  }
+ ],
+ "next": 37,
+ "sfx": [
+  {
+   "id": 15,
+   "title": "Boxing Bell Sound Effect",
+   "dur": 5,
+   "ts": 1.15,
+   "te": 2.9,
+   "emoji": "💥",
+   "desc": "SFX #1"
+  },
+  {
+   "id": 29,
+   "title": "“You need to leave” original clip (tik tok meme)",
+   "dur": 6,
+   "emoji": "🔊",
+   "ts": 2.97,
+   "te": 0
+  }
+ ],
+ "gpdf": true,
+ "gv": 2,
+ "files": {
+  "a:10": "media/songs/10-flow-g-since-day-one.wav",
+  "a:13": "media/songs/13-peer-gynt---morning-mood.mp3",
+  "a:16": "media/songs/16-fetty-wap---again-official-instrumental.mp3",
+  "a:18": "media/songs/18-ako-ang-bagyo-shean-karaoke-version-high.mp3",
+  "a:20": "media/songs/20-bgm-with-boxing-bell.mp3",
+  "a:21": "media/songs/21-complicated---avril-lavigne-karaoke-no-g.mp3",
+  "a:6": "media/songs/6-pinkpantheress-stateside.wav",
+  "b:11": "media/backgrounds/11-scene-1---museum.jpg",
+  "b:17": "media/backgrounds/17-scene-11-sagutan.jpg",
+  "b:5": "media/backgrounds/5-aircon-introduction.jpg",
+  "b:9": "media/backgrounds/9-kanal-introduction.jpg",
+  "p:11": "media/pdfs/11-scene-1---museum.pdf",
+  "x:15": "media/effects/15-boxing-bell-sound-effect.mp3",
+  "a:24": "media/songs/24-paramore-still-into-you-official-instrum.mp3",
+  "a:25": "media/songs/25-charlie-puth---attention-karaoke-version.mp3",
+  "a:28": "media/songs/28-the-pink-panther-theme-music.mp3",
+  "a:30": "media/songs/30-my-chemical-romance-famous-last-words-cc.mp3",
+  "a:33": "media/songs/33-nsync---bye-bye-bye-lyrics-deadpool-3-so.mp3",
+  "b:22": "media/backgrounds/22-scene-2-debate-begins.jpg",
+  "b:27": "media/backgrounds/27-scene-3-snatcher.jpg",
+  "b:31": "media/backgrounds/31-scene-4---finale-bye-bye-bye.jpg",
+  "c:30": "media/covers/30-my-chemical-romance-famous-last-words-cc.gif",
+  "p:22": "media/pdfs/22-scene-2-debate-begins.pdf",
+  "p:g": "media/pdfs/shared.pdf",
+  "x:29": "media/effects/29-you-need-to-leave-original-clip-tik-tok-.mp3",
+  "a:34": "media/songs/34-nsync---bye-bye-bye-karaoke-version.mp3",
+  "a:35": "media/songs/35-instrumental-pasilyo---sunkissed-lola.mp3",
+  "a:36": "media/songs/36-cutting-crew---i-just-died-in-your-arms-.mp3",
+  "c:36": "media/covers/36-cutting-crew---i-just-died-in-your-arms-.gif"
+ },
+ "stamp": "1796742010729"
+}
