@@ -145,7 +145,7 @@ input[type=range]{accent-color:var(--ac)}
 <div class="head"><h1>Soundboard</h1><span class="brk"></span><button class="btn gray" id="lockb" aria-pressed="false" title="Locks editing, dragging and deleting">Show mode: off</button><button class="btn gray" id="xfb" type="button" aria-pressed="false">Crossfader</button><label class="bxl" title="Boost the overall sound above 100%. Double-click to reset."><span>Boost</span><input type="range" id="boost" min="1" max="4" step="0.05" aria-label="Sound booster"><span id="boostv">100%</span></label><button class="btn gray" id="offb" type="button" title="Save every song, picture and PDF on this device so the soundboard works without internet">Save offline</button><button class="btn gray" id="exp" title="Write your songs, pictures and PDFs into the project folder (media/) and update soundboard.json so you can commit them to git. Hold Shift to pick a different folder.">Save to project folder</button><button class="btn" id="add">+ Add songs</button></div>
 <p class="st" id="st" role="status"></p>
 <div class="cols"><aside class="side" aria-label="Scenes"><div id="sl"></div><button class="btn" id="ascn">+ Add scene</button></aside>
-<div class="main"><div class="mh"><h2 id="sn"></h2><span id="sc"></span><button class="btn" id="show" type="button">Show on tab 2</button><button class="btn gray" id="spb" type="button" aria-pressed="false" style="margin-left:0" title="Yellow spotlight on the scene picture on tab 2 (S = on/off, C = center)">Spotlight</button><button class="btn gray" id="blk" type="button" aria-pressed="false" title="Fade the picture on tab 2 to black, and back again">Fade to black</button></div><div class="grid" id="grid"></div>
+<div class="main"><div class="mh"><h2 id="sn"></h2><span id="sc"></span><button class="btn" id="show" type="button">Show on tab 2</button><button class="btn gray" id="obsb" type="button" title="Copy a link for an OBS Browser Source and connect the soundboard to OBS">OBS link</button><button class="btn gray" id="cpim" type="button" title="Copy a live link that follows the soundboard — songs and Show — with the same fades, on any screen or OBS">Display link</button><button class="btn gray" id="spb" type="button" aria-pressed="false" style="margin-left:0" title="Yellow spotlight on the scene picture on tab 2 (S = on/off, C = center)">Spotlight</button><button class="btn gray" id="blk" type="button" aria-pressed="false" title="Fade the picture on tab 2 to black, and back again">Fade to black</button></div><div class="grid" id="grid"></div>
 <div class="sfxh"><h2>Sound effects</h2><span class="sp"></span><label>Volume <input type="range" id="sfxv" min="0" max="1" step="0.01" aria-label="Effects volume"></label><button class="btn gray" id="sfxs" type="button">Stop effects</button><button class="btn" id="sfxa" type="button">+ Add effects</button></div><div class="sfxg" id="sfxg"></div></div>
 <aside class="scr" aria-label="Script"><div class="scrh"><h2>Script</h2><span id="scrn"></span><span class="sp"></span><button class="ib" id="sfm" type="button" aria-label="Smaller text">A−</button><button class="ib" id="sfp" type="button" aria-label="Larger text">A+</button><button class="ib" id="sfi" type="button" title="Load a .txt or .md file into this scene’s script">Import</button></div><div class="scrh2"><button class="ib" id="vt" type="button">Text</button><button class="ib" id="vp" type="button">PDF</button><button class="ib" id="spg" type="button" title="Show this PDF in every scene that has no PDF of its own">Use in all scenes</button><button class="ib" id="spo" type="button" title="Open the PDF in its own tab">Open PDF</button><button class="ib ed" id="spx" type="button">Remove PDF</button><button class="ib" id="spa" type="button" title="Show a PDF script exactly as it is">Add PDF</button></div><iframe id="spdf" title="PDF script" hidden></iframe><textarea id="scrt" placeholder="Paste or type the script for this scene…" aria-label="Script for this scene"></textarea></aside></div>
 <input type="file" id="fp" accept="application/pdf,.pdf" hidden><input type="file" id="fs" accept=".txt,.md,text/plain" hidden><input type="file" id="fx" accept="audio/*,.mp3" multiple hidden><input type="file" id="fa" accept="audio/*,.mp3" multiple hidden><input type="file" id="fc" accept="image/*" hidden><input type="file" id="fb" accept="image/*" hidden>
@@ -194,8 +194,9 @@ const putF=(k,b)=>tx('files','readwrite',o=>o.put(b,k));
 const rawF=k=>tx('files','readonly',o=>o.get(k));
 /* a file comes from this browser's storage first, then from the project's media/ folder (listed in soundboard.json) */
 const getF=async k=>{const b=await rawF(k);if(b)return b;const p=S.files&&S.files[k];if(!p)return b;try{const r=await fetch(encodeURI(p));return r.ok?await r.blob():undefined}catch(e){}};
-const delF=k=>{drop(k);if(S.files)delete S.files[k];if(S.sent)delete S.sent[k];return tx('files','readwrite',o=>o.delete(k)).catch(()=>{})};
+const delF=k=>{drop(k);obsImg.delete(k);if(S.files)delete S.files[k];if(S.sent)delete S.sent[k];return tx('files','readwrite',o=>o.delete(k)).catch(()=>{})};
 const urls=new Map();
+const obsImg=new Map();   /* data: URLs of pictures already sent to OBS, so moving the spotlight doesn't rebuild them */
 async function url(k){if(urls.has(k))return urls.get(k);const b=await rawF(k).catch(()=>null);if(b){const u=URL.createObjectURL(b);urls.set(k,u);return u}const p=S.files&&S.files[k];if(!p)return null;const u=encodeURI(p);urls.set(k,u);return u}
 function drop(k){const u=urls.get(k);if(u){URL.revokeObjectURL(u);urls.delete(k)}}
 function hyd(root){root.querySelectorAll('[data-k]').forEach(async el=>{const u=await url(el.dataset.k);if(!u||!el.isConnected)return;if(el.tagName==='IMG')el.src=u;else el.style.backgroundImage='url("'+u+'")'})}
@@ -223,7 +224,7 @@ function bSet(u,sec){const b=document.body,box=$('#bgx');if(u===bodyU)return;con
 async function backdrop(){const m=++bdN,s=scn(sel);let u='',song=false,ov='';
  const pt=pic&&trk(pic);if(pt&&pt.c&&pt.scene===sel){const id=pic,v=await url('c:'+id);if(m!==bdN)return;if(v&&pic===id&&sel===pt.scene){if(pt.ov)ov=v;else{u=v;song=true}}}
  if(!u&&s&&s.bg){const id=s.id,v=await url('b:'+id);if(m!==bdN)return;if(v&&sel===id)u=v}
- bSet(u,song?xfSec(true):bodySong?xfSec(false):.8);bodySong=song;mOv(ov);drawDisp()}
+ bSet(u,song?xfSec(true):bodySong?xfSec(false):.8);bodySong=song;mOv(ov);drawDisp();obsPush()}
 const render=()=>{drawScenes();drawSongs();backdrop();updShow();drawSfx();drawScript()};
 
 /* ---- scenes and songs ---- */
@@ -238,7 +239,7 @@ async function shrink(f,max){if(!/^image\//.test(f.type))throw new Error('Choose
  const u=URL.createObjectURL(f);try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('That image could not be read.'));i.src=u});
   const k=Math.min(1,max/im.width,max/im.height),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
   return await new Promise(r=>(f.type==='image/png'&&max<=800)?c.toBlob(r,'image/png'):c.toBlob(r,'image/jpeg',.85))}finally{URL.revokeObjectURL(u)}}
-async function setImg(kind,id,f){if(!f||lock)return;try{const o=kind==='b'?scn(id):trk(id),k=kind+':'+id;drop(k);await putF(k,await shrink(f,kind==='b'?1920:800));if(kind==='b')o.bg=true;else o.c=true;await save();render()}catch(e){toast(e.message||'Could not use that picture.')}}
+async function setImg(kind,id,f){if(!f||lock)return;try{const o=kind==='b'?scn(id):trk(id),k=kind+':'+id;drop(k);obsImg.delete(k);await putF(k,await shrink(f,kind==='b'?1920:800));if(kind==='b')o.bg=true;else o.c=true;await save();render()}catch(e){toast(e.message||'Could not use that picture.')}}
 async function rmTrack(id){const t=trk(id);if(!t||lock||!confirm('Delete “'+(t.title||'Untitled song')+'”?'))return;if(cur===id)stopPlay(true);S.tracks=S.tracks.filter(x=>x!==t);await delF('a:'+id);await delF('c:'+id);await save();drawSongs();drawScenes()}
 async function rmScene(id){const s=scn(id);if(!s||lock)return;const l=inScene(id);if(!confirm('Delete the scene “'+(s.name||'Untitled scene')+'”'+(l.length?' and its '+l.length+' song'+(l.length===1?'':'s'):'')+'?'))return;
  if(l.some(t=>t.id===cur))stopPlay(true);for(const t of l){await delF('a:'+t.id);await delF('c:'+t.id)}await delF('b:'+id);await delF('p:'+id);
@@ -254,7 +255,7 @@ function dOpen(){if(dReady())return true;let w=null;try{w=window.open('',DN)}cat
 function mOv(u){const i=$('#bgo img');i.style.transition='opacity '+xfSec(!!u)+'s ease-in-out';if(u){if(i.getAttribute('src')!==u)i.src=u;i.style.opacity='1'}else i.style.opacity='0'}
 function dOv(u){if(!dReady())return;const d=dw.document;let o=d.getElementById('ov');if(!o){if(!u)return;o=d.createElement('img');o.id='ov';o.alt='';o.style.cssText='position:fixed;left:15%;top:15%;width:70%;height:70%;object-fit:contain;opacity:0;pointer-events:none;z-index:3';d.body.appendChild(o)}
  o.style.transition='opacity '+xfSec(!!u)+'s ease-in-out';if(u){if(o.getAttribute('src')!==u)o.src=u;void o.offsetWidth;o.style.opacity='1'}else o.style.opacity='0'}
-async function drawDisp(){if(!dReady())return;applySpot();const s=scn(shown),d=dw.document,im=d.getElementById('im'),nm=d.getElementById('nm');d.title=(s&&s.name)||'Scene';nm.textContent=(s&&s.name)||'';
+async function drawDisp(){obsPush();if(!dReady())return;applySpot();const s=scn(shown),d=dw.document,im=d.getElementById('im'),nm=d.getElementById('nm');d.title=(s&&s.name)||'Scene';nm.textContent=(s&&s.name)||'';
  const pt=pic&&trk(pic);let ovu='';if(pt&&pt.c&&pt.scene===shown){const id=pic,u=await url('c:'+id);if(u&&pic===id&&shown===pt.scene&&dReady()){if(pt.ov)ovu=u;else{dOv('');await dSet(im,nm,u,xfSec(true));dSong=true;return}}}
  dOv(ovu);
  if(s&&s.bg){const id=s.id,u=await url('b:'+id);if(!u||shown!==id||!dReady())return;const sec=dSong?xfSec(false):.8;dSong=false;await dSet(im,nm,u,sec)}else{im.removeAttribute('src');im.style.display='none';nm.style.display='grid'}}
@@ -283,8 +284,8 @@ function applySpot(){const b=$('#spb');if(b)b.setAttribute('aria-pressed',sp.on)
  k.style.backgroundImage=spBg();k.style.opacity=sp.on?'1':'0'}
 /* save the current spotlight on a song; it is applied when that song plays */
 async function tgSp(id){const t=trk(id);if(!t)return;if(t.sp){delete t.sp;toast('Spotlight removed from this song.')}else{t.sp={on:sp.on,x:sp.x,y:sp.y,r:sp.r,a:sp.a,d:sp.d};toast('Spotlight saved on this song.')}await save();drawSongs()}
-function spSong(t){if(!t||!t.sp)return;Object.assign(sp,t.sp);spForm();applySpot()}
-function spSave(){store('sb_spot',JSON.stringify(sp));applySpot()}
+function spSong(t){if(!t||!t.sp)return;Object.assign(sp,t.sp);spForm();applySpot();obsPush()}
+function spSave(){store('sb_spot',JSON.stringify(sp));applySpot();obsPush()}
 function spForm(){$('#spon').checked=sp.on;$('#spx').value=sp.x;$('#spy').value=sp.y;$('#spr').value=sp.r;$('#spa').value=sp.a;$('#spd').value=sp.d;$('#sps').value=sp.s;$('#spsv').textContent=sp.s.toFixed(1)+'×'}
 function spPrev(){const v=$('#spv');v.style.backgroundImage=document.body.style.backgroundImage||'';v.style.containerType='inline-size'}
 $('#spb').onclick=()=>{const p=$('#spp');if(p.classList.toggle('on')){spForm();spPrev();applySpot()}};
@@ -294,7 +295,7 @@ $('#spon').onchange=()=>{sp.on=$('#spon').checked;spSave()};
 $('#spc').onclick=()=>{sp.x=50;sp.y=50;spForm();spSave()};
 
 let spT=0,lx=null,ly=null;
-function spMove(dx,dy){sp.x=Math.max(0,Math.min(100,+(sp.x+dx*100).toFixed(1)));sp.y=Math.max(0,Math.min(100,+(sp.y+dy*100).toFixed(1)));if(!sp.on){sp.on=true;$('#spon').checked=true}$('#spx').value=sp.x;$('#spy').value=sp.y;applySpot();clearTimeout(spT);spT=setTimeout(()=>store('sb_spot',JSON.stringify(sp)),300)}
+function spMove(dx,dy){sp.x=Math.max(0,Math.min(100,+(sp.x+dx*100).toFixed(1)));sp.y=Math.max(0,Math.min(100,+(sp.y+dy*100).toFixed(1)));if(!sp.on){sp.on=true;$('#spon').checked=true}$('#spx').value=sp.x;$('#spy').value=sp.y;applySpot();obsPush();clearTimeout(spT);spT=setTimeout(()=>store('sb_spot',JSON.stringify(sp)),300)}
 /* the spotlight only moves while Ctrl is held; the sensitivity slider sets how far it moves for each bit of mouse movement */
 $('#spv').style.cursor='crosshair';
 document.addEventListener('mousemove',e=>{const px=e.clientX,py=e.clientY,dx=lx==null?0:px-lx,dy=ly==null?0:py-ly;lx=px;ly=py;
@@ -307,10 +308,56 @@ document.addEventListener('mousemove',e=>{const px=e.clientX,py=e.clientY,dx=lx=
 document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if((k!=='s'&&k!=='c')||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const t=e.target,tag=t&&t.tagName;if(tag==='TEXTAREA'||tag==='SELECT'||t.isContentEditable||(tag==='INPUT'&&!['checkbox','range','button'].includes(t.type)))return;e.preventDefault();if(k==='c'){sp.x=50;sp.y=50;spForm();spSave();toast('Spotlight centered');return}sp.on=!sp.on;$('#spon').checked=sp.on;spSave();toast(sp.on?'Spotlight on':'Spotlight off')});
 $('#sps').oninput=()=>{sp.s=+$('#sps').value;$('#spsv').textContent=sp.s.toFixed(1)+'×';store('sb_spot',JSON.stringify(sp))};
 applySpot();
-function setBlack(on,sec){blk=on;const b=$('#blk');b.setAttribute('aria-pressed',on);b.textContent=on?'Fade back in':'Fade to black';applyBlack(sec==null?2:sec)}
+/* ---- OBS: the display page (display.html) is driven from here over OBS's built-in WebSocket, so it needs no second window ---- */
+let obsPw=store('sb_obspw')||'',obsPort=4455,obsWs=null,obsT=null,obsReady=false,obsQ=0,obsN=0;
+const obsSha=async s=>btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))));
+async function obsData(k){if(obsImg.has(k))return obsImg.get(k);
+ const p=S.files&&S.files[k];let b=null;try{b=await rawF(k)}catch(e){}
+ /* a picture already in the project folder is loaded by the display over localhost, so big GIFs never go through the WebSocket */
+ if(p&&(!b||(S.sent&&S.sent[k]===b.size))){const u=encodeURI(p);obsImg.set(k,u);return u}
+ let u=null;
+ if(b)try{u=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>r(null);f.readAsDataURL(b)})}catch(e){}
+ if(!u&&p)u=encodeURI(p);
+ if(u)obsImg.set(k,u);return u}
+async function obsPayload(){const s=scn(shown);let base=null,ov=null,song=false;const pt=pic&&trk(pic);
+ if(pt&&pt.c&&pt.scene===shown){const u=await obsData('c:'+pt.id);if(u){if(pt.ov)ov=u;else{base=u;song=true}}}
+ if(!base&&s&&s.bg)base=await obsData('b:'+s.id);
+ return {sb:'state',scene:s?{id:s.id,name:s.name||'Untitled scene'}:null,base,ov,song,fin:xfSec(true),fout:xfSec(false),blk,sp:{on:sp.on,x:sp.x,y:sp.y,r:sp.r,a:sp.a,d:sp.d}}}
+function obsSend(p){if(!obsReady||!obsWs||obsWs.readyState!==1)return;
+ try{obsWs.send(JSON.stringify({op:6,d:{requestType:'BroadcastCustomEvent',requestId:'sb'+(++obsN),requestData:{eventData:p}}}))}catch(e){}}
+function obsPush(){clearTimeout(obsPush.t);obsPush.t=setTimeout(async()=>{if(!obsReady)return;const n=++obsQ,p=await obsPayload();if(n===obsQ&&obsReady)obsSend(p)},60)}
+function obsClose(){clearTimeout(obsT);try{obsWs&&obsWs.close()}catch(e){}obsWs=null;obsReady=false}
+function obsConnect(){if(!obsPw||obsWs)return;let w;try{w=new WebSocket('ws://127.0.0.1:'+obsPort)}catch(e){return}obsWs=w;
+ w.onmessage=async e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+  if(m.op===0){const d={rpcVersion:1,eventSubscriptions:1};
+   try{if(m.d.authentication)d.authentication=await obsSha(await obsSha(obsPw+m.d.authentication.salt)+m.d.authentication.challenge);w.send(JSON.stringify({op:1,d}))}catch(x){}}
+  else if(m.op===2){obsReady=true;updShow();obsPush()}
+  else if(m.op===5&&m.d.eventType==='CustomEvent'&&m.d.eventData&&m.d.eventData.sb==='hello')obsPush()};
+ w.onclose=()=>{if(obsWs===w){obsWs=null;obsReady=false;updShow();obsT=setTimeout(()=>{if(obsPw&&!obsWs)obsConnect()},1800)}};
+ w.onerror=()=>{}}
+$('#obsb').onclick=async()=>{const v=prompt('OBS link\n\nOBS → Tools → WebSocket Server Settings: copy the password and paste it here.\nLeave it empty to turn the OBS link off.',obsPw);
+ if(v===null)return;obsPw=v.trim();store('sb_obspw',obsPw);obsClose();
+ if(!obsPw){updShow();return toast('OBS link turned off.')}
+ const fromFile=location.protocol==='file:',origin=fromFile?'http://localhost:8080/':location.origin.replace('://127.0.0.1','://localhost')+'/';
+ const u=new URL('display.html',origin);u.hash='obs='+obsPort+':'+encodeURIComponent(obsPw);const link=u.href;
+ try{await navigator.clipboard.writeText(link);toast(fromFile?'OBS link copied (localhost:8080). Run serve.bat once, then paste it into an OBS Browser Source at 1920×1080.':'OBS link copied. In OBS add a Browser Source, paste it, 1920×1080, and keep “Shutdown source when not visible” off.')}
+ catch(e){prompt('Copy this link into an OBS Browser Source:',link)}
+ obsConnect();updShow()};
+if(obsPw)obsConnect();
+else if(/^https?:$/.test(location.protocol))fetch('obs-password',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.password||obsPw)return;obsPw=j.password;obsPort=j.port||4455;store('sb_obspw',obsPw);obsConnect();updShow()}).catch(()=>{});
+$('#cpim').onclick=async()=>{const fromFile=location.protocol==='file:',o=fromFile?'http://localhost:8080/':location.origin.replace('://127.0.0.1','://localhost')+'/';
+ const link=new URL('live',o).href;
+ try{await navigator.clipboard.writeText(link);toast('Display link copied: '+link+'\nOpen it on any screen or in OBS; it follows songs and Show.')}
+ catch(e){prompt('Copy this display link:',link)}};
+function setBlack(on,sec){blk=on;const b=$('#blk');b.setAttribute('aria-pressed',on);b.textContent=on?'Fade back in':'Fade to black';applyBlack(sec==null?2:sec);obsPush()}
 $('#blk').onclick=()=>{blkAuto=false;setBlack(!blk,2)};
-function updShow(){const b=$('#show');if(!b)return;const on=dReady()&&shown===sel&&!!sel;b.disabled=!sel||on;b.textContent=on?'Showing on tab 2':'Show on tab 2';b.title=dReady()&&shown?'Tab 2 is showing: '+((scn(shown)||{}).name||'Untitled scene'):'Opens a second tab for a projector or screen'}
-$('#show').onclick=()=>{if(!sel)return;if(!dOpen())return toast('Your browser blocked the new tab. Allow pop-ups for this page, then press the button again.');shown=sel;drawDisp();updShow()};
+function updShow(){const b=$('#show');if(!b)return;
+ if(obsPw&&obsReady){b.disabled=!sel;b.textContent=shown===sel&&!!sel?'Showing in OBS':'Show in OBS';b.title='Send this scene to the OBS display';return}
+ const on=dReady()&&shown===sel&&!!sel;b.disabled=!sel||on;b.textContent=on?'Showing on tab 2':'Show on tab 2';b.title=obsPw?'OBS is not connected, so this opens tab 2':'Opens a second tab for a projector or screen'}
+$('#show').onclick=()=>{if(!sel)return;
+ if(obsPw&&obsReady){shown=sel;if(dReady())drawDisp();updShow();obsPush();return}
+ if(obsPw)obsConnect();
+ if(!dOpen())return toast('Your browser blocked the new tab. Allow pop-ups for this page, then press the button again.');shown=sel;drawDisp();updShow()};
 setInterval(updShow,1500);
 
 /* ---- sound effects: short sounds that play over the music; press one again to layer it, or stop them all ---- */
@@ -454,7 +501,7 @@ function fadeOld(src,at,v0){const o=new Audio(src);try{o.currentTime=at}catch(e)
 async function play(id){if(cur===id&&au.src){togglePlay();return}
  const wasV=au.volume;stopFade();const t=trk(id);if(!t)return;const n=++load,u=await url('a:'+id);if(n!==load)return;if(!u)return toast('That song’s file is missing.');
  if(!au.paused&&au.src&&cur&&cur!==id)fadeOld(au.src,au.currentTime,wasV);   /* the song that was playing fades out as the new one starts */
- cur=id;picOff=false;spSong(t);rng={s:t.ts||0,e:t.te||0};au.src=u;if(rng.s>0)au.currentTime=rng.s;setLoop();autoFade();if(dReady()&&shown!==t.scene){shown=t.scene;drawDisp();updShow()}   /* tab 2 follows the song you play */$('#bt').textContent=t.title||'Untitled song';$('#bar').classList.add('on');try{await au.play()}catch(e){}syncPlay();(t.fx||[]).forEach(i=>{if((S.sfx||[]).some(x=>x.id===i))sfxFire(i)})}
+ cur=id;picOff=false;spSong(t);rng={s:t.ts||0,e:t.te||0};au.src=u;if(rng.s>0)au.currentTime=rng.s;setLoop();autoFade();if(shown!==t.scene){shown=t.scene;if(dReady())drawDisp();updShow();obsPush()}   /* tab 2 and the OBS display follow the song you play */$('#bt').textContent=t.title||'Untitled song';$('#bar').classList.add('on');try{await au.play()}catch(e){}syncPlay();(t.fx||[]).forEach(i=>{if((S.sfx||[]).some(x=>x.id===i))sfxFire(i)})}
 ['play','pause','ended'].forEach(e=>au.addEventListener(e,syncPlay));
 /* a trimmed song plays only from its start point to its end point; looping repeats just that part */
 const manual=()=>rng.s>0||rng.e>0,setLoop=()=>{au.loop=$('#loop').checked&&!manual()};
@@ -599,7 +646,7 @@ $('#sl').addEventListener('click',e=>{const c=e.target.closest('.scn');if(!c)ret
  if(id!==sel){sel=id;store('sb_sel',String(id));document.querySelectorAll('.scn').forEach(x=>x.classList.toggle('on',+x.dataset.id===id));drawSongs();backdrop();updShow();drawScript()}});
 $('#grid').addEventListener('input',e=>{const c=e.target.closest('.sbc'),t=c&&trk(+c.dataset.id);if(!t||lock)return;
  if(e.target.classList.contains('sbt')){t.title=e.target.value;if(cur===t.id)$('#bt').textContent=t.title||'Untitled song'}else if(e.target.classList.contains('sbd')){t.desc=e.target.value;grow(e.target)}later(save)});
-$('#sl').addEventListener('input',e=>{const c=e.target.closest('.scn'),s=c&&scn(+c.dataset.id);if(!s||lock||!e.target.classList.contains('scnn'))return;s.name=e.target.value;if(s.id===sel)$('#sn').textContent=s.name||'Untitled scene';if(s.id===shown)drawDisp();later(save)});
+$('#sl').addEventListener('input',e=>{const c=e.target.closest('.scn'),s=c&&scn(+c.dataset.id);if(!s||lock||!e.target.classList.contains('scnn'))return;s.name=e.target.value;if(s.id===sel)$('#sn').textContent=s.name||'Untitled scene';if(s.id===shown){drawDisp();obsPush()}later(save)});
 $('#ascn').onclick=async()=>{if(lock)return;mkScene();await save();render();const i=$('#sl .scn[data-id="'+sel+'"] .scnn');if(i){i.focus();i.select();i.scrollIntoView({block:'nearest'})}};
 $('#add').onclick=()=>{if(!lock)$('#fa').click()};
 $('#fa').onchange=e=>{const fs=[...e.target.files];e.target.value='';addFiles(fs)};
@@ -667,7 +714,7 @@ $('#exp').onclick=async e=>{if(!window.showDirectoryPicker)return toast('This br
  const have=!!(m&&(m.scenes.length||m.tracks.length||(m.sfx||[]).length));
  let useP=false;
  if(pj){if(!have)useP=true;else if(pj.stamp&&pj.stamp!==m.fromStamp){useP=confirm('The project folder has a different soundboard.json than the one this browser last used.\n\nLoad the project folder version? This replaces what this browser has saved.');if(!useP){m.fromStamp=pj.stamp}}}
- if(useP){try{if(have){await tx('files','readwrite',o=>o.clear());[...urls.keys()].forEach(drop)}}catch(e){}
+ if(useP){try{if(have){await tx('files','readwrite',o=>o.clear());[...urls.keys()].forEach(drop);obsImg.clear()}}catch(e){}
   S=pj;S.fromStamp=pj.stamp;delete S.stamp;delete S.sent;S.files=S.files||{};await save()}
  else if(m)S=m;
  if(!Array.isArray(S.sfx))S.sfx=[];

@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Soundboard</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif;color:#fff;cursor:none}
+#nm{position:fixed;inset:0;z-index:0;display:grid;place-items:center;text-align:center;padding:5vw;font-size:6vw;font-weight:700;background:linear-gradient(135deg,#1c1223,#6d2f8a)}
+#base,#ov{position:fixed;pointer-events:none}
+#base{inset:0;z-index:1}
+#ov{left:15%;top:15%;width:70%;height:70%;z-index:3}
+#base .l,#ov .l{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}
+#sp{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .5s ease-in-out}
+#bk{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9;transition:opacity 1.2s linear}
+#msg{position:fixed;left:0;right:0;bottom:14px;text-align:center;font:13px system-ui;color:#888;z-index:10}
+#msg:empty{display:none}
+</style></head><body>
+<div id="nm"></div><div id="base"></div><div id="ov"></div><div id="sp"></div><div id="bk"></div><div id="msg"></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),nm=$('#nm'),spEl=$('#sp'),bk=$('#bk'),msg=$('#msg'),hosts={base:$('#base'),ov:$('#ov')},tok={base:0,ov:0};
+/* the link looks like display.html#obs=4455:<url-encoded password> */
+const q=/[#&]obs=([^&]*)/.exec(location.hash||'');let port=4455,pw='';
+if(q){const a=q[1].split(':');port=+a[0]||4455;pw=decodeURIComponent(a.slice(1).join(':'))}
+function spBg(s){const R=s.r,a=s.a/100,d=s.d/100;return 'radial-gradient(circle at '+s.x+'% '+s.y+'%,rgba(255,232,110,'+a+') 0,rgba(255,220,70,'+(a*.6)+') '+(R*.55)+'vw,rgba(255,205,40,0) '+R+'vw),radial-gradient(circle at '+s.x+'% '+s.y+'%,rgba(0,0,0,0) '+(R*.7)+'vw,rgba(0,0,0,'+d+') '+(R*1.8)+'vw)'}
+/* each picture is a layer on top of the last, so a change mid-fade never snaps; the top layer is always the newest */
+function fade(k,u,sec){const h=hosts[k],n=++tok[k];u=u||'';
+ if(u===h.dataset.u)return;h.dataset.u=u;
+ if(!u){const c=h.lastElementChild;if(!c)return;c.style.transition='opacity '+sec+'s ease-in-out';c.style.opacity='0';setTimeout(()=>{if(tok[k]===n)h.innerHTML=''},sec*1000+80);return}
+ const x=new Image();x.className='l';x.alt='';x.src=u;
+ if(sec<=0){h.innerHTML='';h.appendChild(x);x.style.transition='none';x.style.opacity='1';return}
+ h.appendChild(x);void x.offsetWidth;x.style.transition='opacity '+sec+'s ease-in-out';x.style.opacity='1';
+ const done=()=>{if(tok[k]!==n)return;Array.from(h.children).forEach(c=>{if(c!==x)c.remove()})};
+ x.addEventListener('transitionend',done,{once:true});setTimeout(done,sec*1000+600)}
+let first=true,prevSong=false;
+function apply(p){if(!p||p.sb!=='state')return;const base=p.base||'',ov=p.ov||'',song=!!p.song;
+ const sec=first?0:(base?(song&&!prevSong?(p.fin||2):(!song&&prevSong?(p.fout||2):.8)):.8);
+ fade('base',base,sec);fade('ov',ov,first?0:(ov?(p.fin||.8):(p.fout||.8)));
+ prevSong=song;first=false;
+ nm.style.display=base?'none':'grid';nm.textContent=(p.scene&&p.scene.name)||'';
+ bk.style.opacity=p.blk?'1':'0';
+ if(p.sp){spEl.style.backgroundImage=spBg(p.sp);spEl.style.opacity=p.sp.on?'1':'0'}else spEl.style.opacity='0';
+ msg.textContent=''}
+const sha=async s=>btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))));
+let ws=null;
+function retry(){clearTimeout(retry.t);msg.textContent='Waiting for the soundboard…';retry.t=setTimeout(conn,1500)}
+function conn(){try{ws=new WebSocket('ws://127.0.0.1:'+port)}catch(e){return retry()}
+ ws.onmessage=async e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+  if(m.op===0){const d={rpcVersion:1,eventSubscriptions:1};
+   try{if(m.d.authentication)d.authentication=await sha(await sha(pw+m.d.authentication.salt)+m.d.authentication.challenge);ws.send(JSON.stringify({op:1,d}))}catch(x){}}
+  else if(m.op===2){msg.textContent='';
+   ws.send(JSON.stringify({op:6,d:{requestType:'BroadcastCustomEvent',requestId:'hi'+Date.now(),requestData:{eventData:{sb:'hello'}}}}))}
+  else if(m.op===5&&m.d.eventType==='CustomEvent'&&m.d.eventData&&m.d.eventData.sb==='state')apply(m.d.eventData)};
+ ws.onclose=retry;ws.onerror=()=>{}}
+/* the short /live link has no password in it, so read the same one the soundboard uses */
+async function boot(){if(!q&&/^https?:$/.test(location.protocol)){try{const j=await (await fetch('obs-password',{cache:'no-store'})).json();if(j&&j.password){pw=j.password;port=j.port||4455}}catch(e){}}conn()}
+boot();
+</script></body></html>
